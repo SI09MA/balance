@@ -1,1 +1,1 @@
-{"name":"Balance","short_name":"Balance","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f5f4","theme_color":"#0e8a78","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Balance","short_name":"Balance","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f3f0","theme_color":"#56708c","icons":[{"src":"icon-180.png","sizes":"180x180","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
