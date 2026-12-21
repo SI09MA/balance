@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Balance">
+<meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1312" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Balance</title>
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--text:#16201d;--muted:#66736f;--line:#e2e7e5;--accent:#0e8a78;--accent-soft:#dcf1ed;--warn:#e07a2f;--bad:#d4473f;--good:#2f9e5e;--r:14px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1312;--card:#1a201e;--text:#e8eeec;--muted:#93a19c;--line:#2a3330;--accent:#2fb39f;--accent-soft:#173531}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 6px}
+.top{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto}
+.top h1{font-size:26px;margin:0;flex:1;letter-spacing:-.3px}
+.ib{border:0;background:var(--card);width:38px;height:38px;border-radius:50%;font-size:17px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line);flex:none}
+.ib:disabled{opacity:.35}
+.sync{max-width:720px;margin:4px auto 0;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--good)}.sync .dot.warn{background:var(--warn)}
+.sync button{border:0;background:none;color:var(--accent);font-size:12px;padding:2px 4px;font-weight:600}
+main{max-width:720px;margin:0 auto;padding:4px 16px calc(96px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;max-width:170px;border:0;background:none;color:var(--muted);padding:8px 0 6px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .i{font-size:21px;line-height:1;filter:grayscale(1);opacity:.7}
+nav button.on{color:var(--accent);font-weight:600}nav button.on .i{filter:none;opacity:1}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:22px 4px 8px;font-weight:600}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin:10px 0;box-shadow:0 0 0 1px var(--line)}
+.empty{color:var(--muted);text-align:center;padding:18px 10px;font-size:15px}
+.hint{color:var(--muted);font-size:13px;margin:6px 2px}
+.daynav{display:flex;align-items:center;gap:8px;margin:6px 0 4px}
+.dn{flex:1;position:relative;background:var(--card);border-radius:20px;height:38px;display:grid;place-items:center;font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.dn input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.banner{display:flex;align-items:center;gap:8px;background:var(--accent-soft);color:var(--text);border-radius:var(--r);padding:12px 14px;margin:10px 0;cursor:pointer}
+.banner b{flex:1}.banner span{color:var(--accent);font-weight:600;font-size:14px}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.quick button{border:0;background:var(--card);border-radius:var(--r);padding:12px 4px 10px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600}
+.quick button span{font-size:26px}
+.item{display:flex;gap:12px;background:var(--card);border-radius:var(--r);padding:12px 14px;margin:8px 0;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.item .ic{font-size:22px;line-height:1.2}
+.item .bd{flex:1;min-width:0}
+.item .tt{display:flex;gap:8px;align-items:baseline}.item .tt b{flex:1;min-width:0;overflow-wrap:anywhere}.item .tt span{color:var(--muted);font-size:13px;white-space:nowrap}
+.sub{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}
+.note{width:100%;color:var(--muted);font-size:14px;margin-top:2px;white-space:pre-wrap}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--bg);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+.s1{background:#fff4cf;color:#6b5300;box-shadow:none}.s2{background:#ffe0c7;color:#8a3d00;box-shadow:none}.s3{background:#ffd2cf;color:#9a1d16;box-shadow:none}
+.b1,.b2{background:#eadccb;color:#5b3a12;box-shadow:none}.b3,.b4{background:#d5f0df;color:#1d6b3e;box-shadow:none}.b5{background:#fff4cf;color:#6b5300;box-shadow:none}.b6,.b7{background:#ffd2cf;color:#9a1d16;box-shadow:none}
+@media (prefers-color-scheme:dark){.s1,.b5{background:#4a3f12;color:#ffe9a6}.s2{background:#56300f;color:#ffd1ad}.s3,.b6,.b7{background:#5a1f1b;color:#ffc4bf}.b1,.b2{background:#4a3520;color:#f0d9bd}.b3,.b4{background:#173d27;color:#b5ecca}}
+.item.tr .chk{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:none;display:grid;place-items:center;font-weight:700;color:#fff;padding:0}
+.item.tr .chk.on{background:var(--good);border-color:var(--good)}
+.item.tr.done b{text-decoration:line-through;color:var(--muted)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--card);border-radius:10px;padding:3px;box-shadow:0 0 0 1px var(--line);margin:8px 0}
+.seg button{border:0;background:none;padding:7px 4px;border-radius:8px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+.btnrow{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.btn{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:11px 16px;font-weight:600;font-size:15px}
+.btn2{border:0;background:var(--card);color:var(--accent);border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;box-shadow:0 0 0 1px var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--card);border-radius:var(--r);padding:10px 12px;box-shadow:0 0 0 1px var(--line)}
+.stat small{display:block;color:var(--muted);font-size:12px}.stat b{font-size:20px}
+.search{width:100%;border:0;border-radius:12px;padding:11px 14px;background:var(--card);box-shadow:0 0 0 1px var(--line);font-size:16px;margin:8px 0;color:var(--text)}
+.dayh{display:flex;align-items:baseline;gap:8px;margin:20px 4px 4px}.dayh b{flex:1}.dayh span{font-size:12px;color:var(--muted)}
+select{font:inherit;color:var(--text)}
+.trow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.trow:first-of-type{border-top:0}
+.trow .nm{flex:1;min-width:0;overflow-wrap:anywhere}.trow .ct{font-size:12px;color:var(--muted);white-space:nowrap;width:62px;text-align:right}
+.bar{width:90px;height:8px;border-radius:4px;background:var(--bg);position:relative;overflow:hidden;flex:none;box-shadow:0 0 0 1px var(--line)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.bar em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text);opacity:.5}
+.pill{font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap}
+.pill.bad{background:var(--bad);color:#fff}.pill.ok{background:var(--good);color:#fff}
+.dgrid{display:grid;grid-template-columns:72px 50px minmax(0,1fr) minmax(0,1.2fr);gap:4px 8px;align-items:center;font-size:13px}
+.dgrid .h{color:var(--muted);font-size:11px;text-transform:uppercase}
+.dgrid .r{display:contents;cursor:pointer}
+.mini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:11px;font-weight:700;margin-right:2px}
+.chart{width:100%;max-width:560px;height:auto;display:block;margin:0 auto}
+.chart text{font-size:10px;fill:var(--muted)}
+details summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 4px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;animation:up .22s ease-out}
+@media (min-width:700px){.ov{align-items:center}.sheet{border-radius:18px;max-height:86vh}}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+.sh{display:flex;align-items:center;gap:8px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.sh b{flex:1;text-align:center;font-size:16px}
+.lk{border:0;background:none;color:var(--accent);font-size:16px;padding:4px;min-width:84px;text-align:left}.lk.strong{font-weight:700;text-align:right}
+.sb{overflow:auto;padding:12px 16px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.sb label{display:block;font-size:13px;color:var(--muted);margin:12px 2px 0}
+.sb input:not([type=radio]):not([type=checkbox]):not([type=range]),.sb textarea,.sb select{display:block;width:100%;margin-top:5px;border:0;border-radius:11px;padding:11px 12px;background:var(--card);box-shadow:0 0 0 1px var(--line);font-size:16px;color:var(--text);font-family:inherit}
+.sb input[type=date],.sb input[type=time]{min-height:44px;-webkit-appearance:none;appearance:none}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:0;background:var(--card);border-radius:14px;padding:5px 10px;font-size:13px;box-shadow:0 0 0 1px var(--line);color:var(--accent)}
+.grp{font-size:12px;color:var(--muted);text-transform:uppercase;margin:14px 2px 4px;letter-spacing:.4px}
+.sym{background:var(--card);border-radius:12px;margin:6px 0;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.sym>button{width:100%;text-align:left;border:0;background:none;padding:10px 12px;font-size:15px;display:flex;justify-content:space-between}
+.sym>button::after{content:"+";color:var(--accent);font-weight:700}
+.sym.on{box-shadow:0 0 0 2px var(--warn)}.sym.on>button::after{content:"✓";color:var(--warn)}
+.sym .rng{display:none;align-items:center;gap:10px;padding:0 12px 10px}
+.sym.on .rng{display:flex}.sym .rng input{flex:1;accent-color:var(--warn)}.sym .rng b{width:26px;text-align:right}
+.seg5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+.seg5 label{margin:0}.seg5 input{display:none}
+.seg5 span{display:flex;flex-direction:column;align-items:center;background:var(--card);border-radius:11px;padding:8px 2px;box-shadow:0 0 0 1px var(--line);font-weight:700;color:var(--text);font-size:17px}
+.seg5 small{font-size:10px;font-weight:400;color:var(--muted);text-align:center;line-height:1.1;margin-top:2px}
+.seg5 input:checked+span{background:var(--accent);color:#fff}.seg5 input:checked+span small{color:#fff}
+.bri label{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0;box-shadow:0 0 0 1px var(--line);color:var(--text);font-size:15px}
+.bri input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.bri small{display:block;color:var(--muted);font-size:12px}
+.bri .mini{width:28px;height:28px;font-size:14px}
+.ck{display:flex!important;align-items:center;gap:10px;color:var(--text)!important;font-size:16px!important;background:var(--card);border-radius:11px;padding:12px;box-shadow:0 0 0 1px var(--line)}
+.ck input{width:22px;height:22px;accent-color:var(--good);margin:0}
+.del{display:block;width:100%;margin-top:26px;border:0;background:var(--card);color:var(--bad);border-radius:12px;padding:12px;font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.prev{margin-top:10px;font-size:13px}
+.prev div{padding:4px 2px;border-top:1px solid var(--line)}
+.prev .e{color:var(--bad)}.prev .d{color:var(--muted)}
+pre{white-space:pre-wrap;font-size:12px;background:var(--card);padding:10px;border-radius:10px;box-shadow:0 0 0 1px var(--line);margin:6px 0}
+.slist .trow button{border:0;background:none;color:var(--bad);font-size:18px;padding:0 4px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1 id="title">Heute</h1>
+    <button class="ib" onclick="formPaste()" title="Einfügen" aria-label="Einfügen">📋</button>
+    <button class="ib" onclick="formSettings()" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
+  </div>
+  <div class="sync" id="sync"></div>
+</header>
+<main></main>
+<nav>
+  <button data-tab="heute" onclick="go('heute')"><span class="i">📅</span>Heute</button>
+  <button data-tab="verlauf" onclick="go('verlauf')"><span class="i">📖</span>Verlauf</button>
+  <button data-tab="ausloeser" onclick="go('ausloeser')"><span class="i">🔍</span>Auslöser</button>
+  <button data-tab="sport" onclick="go('sport')"><span class="i">🏃</span>Sport</button>
+</nav>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const APPV='v1';
+const KEY='balance-v1', UIKEY='balance-ui';
+const DEF_SYM=[['Bauchschmerzen','Bauch'],['Krämpfe','Bauch'],['Blähungen','Bauch'],['Völlegefühl','Bauch'],['Übelkeit','Magen'],['Sodbrennen','Magen'],['Aufstoßen','Magen'],['Durchfall','Darm'],['Stuhldrang','Darm'],['Verstopfung','Darm']];
+const BRISTOL=[null,['Harte Klumpen','starke Verstopfung'],['Klumpige Wurst','leichte Verstopfung'],['Wurst mit Rissen','normal'],['Glatt und weich','ideal'],['Weiche Stücke','eher weich'],['Breiig, ausgefranst','leichter Durchfall'],['Flüssig','Durchfall']];
+const WOHL=['','sehr schlecht','schlecht','okay','gut','sehr gut'];
+const ARTEN=['Lauf','Kraft','Mobilität','Sonstiges'];
+const GEMINI=`Schau dir das Foto von meinem Essen an. Antworte NUR mit einer Zeile, ohne Erklärung und ohne Formatierung, genau in diesem Format:
+Essen; heute; ; <Name des Gerichts>; <Zutaten mit Komma getrennt>;
+
+Regeln:
+- Zutaten als einfache Grundzutaten auf Deutsch, z. B. Weizen, Milch, Sahne, Käse, Butter, Ei, Zwiebel, Knoblauch, Tomate, Olivenöl, Zucker.
+- Typische versteckte Zutaten mit aufführen (z. B. Butter, Sahne, Zwiebel, Knoblauch in Soßen; Weizen in Panade).
+- Immer gleiche Namen verwenden (z. B. immer "Weizen", nicht mal "Mehl", mal "Nudeln").
+- Keine Mengen. Wenn du dir bei einer Zutat unsicher bist, schreib ein ? dahinter.
+- Sind mehrere Gerichte auf dem Foto, schreib pro Gericht eine eigene Zeile.`;
+
+/* ---------- Daten ---------- */
+function blank(){return{app:'balance',version:1,updatedAt:null,settings:{window:24,minStrength:4,minCount:3,bristolBad:6,symptoms:DEF_SYM.map(([k,g])=>({k,g}))},log:[],trainings:[],goals:[],weights:[],sync:{lastExport:null,exportDevice:null,lastImport:null}}}
+function fix(s){const b=blank();for(const k of Object.keys(b))if(s[k]==null)s[k]=b[k];s.settings=Object.assign(b.settings,s.settings);s.sync=Object.assign(b.sync,s.sync);return s}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.app==='balance')return fix(s)}catch(e){}return blank()}
+let D=load();
+let UI=Object.assign({tab:'heute',sport:'plan',trig:'alle',trigMode:'zutaten'},(()=>{try{return JSON.parse(localStorage.getItem(UIKEY))||{}}catch(e){return{}}})());
+UI.day=today();UI.vn=14;UI.q='';
+const tp=new URLSearchParams(location.search).get('tab');if(['heute','verlauf','ausloeser','sport'].includes(tp))UI.tab=tp;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert('Speichern fehlgeschlagen: '+e.message)}}
+function save(){D.updatedAt=new Date().toISOString();persist();renderSync()}
+function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify({tab:UI.tab,sport:UI.sport,trig:UI.trig,trigMode:UI.trigMode}))}catch(e){}}
+
+/* ---------- Helfer ---------- */
+function pad(n){return String(n).padStart(2,'0')}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function hm(d){return pad(d.getHours())+':'+pad(d.getMinutes())}
+function today(){return ymd(new Date())}
+function parseLocal(s){const[d,t='00:00']=s.split('T');const[y,m,dd]=d.split('-').map(Number);const[h,mi]=t.split(':').map(Number);return new Date(y,m-1,dd,h||0,mi||0)}
+function addDays(s,n){const d=parseLocal(s);d.setDate(d.getDate()+n);return ymd(d)}
+function monday(s){const d=parseLocal(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)}
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function fmtDay(s,year){const d=parseLocal(s);return WD[d.getDay()]+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+(year||d.getFullYear()!==new Date().getFullYear()?d.getFullYear():'')}
+function fmtNum(n,dg=1){return(Math.round(n*10**dg)/10**dg).toLocaleString('de-DE')}
+function pNum(s){return parseFloat(String(s??'').replace(',','.'))}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function cap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s}
+function splitZ(s){const out=[],seen=new Set();String(s||'').split(/[,\n;]/).forEach(z=>{z=z.trim().replace(/\?+$/,'').trim();if(!z)return;z=cap(z);const k=z.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(z)}});return out}
+function sev(s){return s>=7?3:s>=4?2:1}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),1800)}
+function val(o,n){const e=o.querySelector(`[name="${n}"]`);return e?String(e.value).trim():''}
+function symNorm(k){const f=D.settings.symptoms.find(s=>s.k.toLowerCase()===k.toLowerCase());return f?f.k:cap(k)}
+function ensureSym(k){if(!D.settings.symptoms.some(s=>s.k.toLowerCase()===k.toLowerCase()))D.settings.symptoms.push({k,g:'Eigene'})}
+function deviceName(){const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)||(navigator.maxTouchPoints>1&&/Mac/.test(u))?'iPad':/Mac/.test(u)?'Mac':'Gerät'}
+
+/* ---------- Rahmen ---------- */
+function go(t){UI.tab=t;if(t==='heute')UI.day=today();render();scrollTo(0,0)}
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===UI.tab));
+  document.getElementById('title').textContent={heute:'Heute',verlauf:'Verlauf',ausloeser:'Auslöser',sport:'Sport'}[UI.tab];
+  document.querySelector('main').innerHTML={heute:vHeute,verlauf:vVerlauf,ausloeser:vAusloeser,sport:vSport}[UI.tab]();
+  renderSync();saveUI();
+}
+function renderSync(){
+  const s=D.sync,dirty=D.updatedAt&&(!s.lastExport||D.updatedAt>s.lastExport);
+  let t=s.lastExport?`Gesichert: ${s.exportDevice||''} · ${fmtDay(s.lastExport.slice(0,10))} ${hm(new Date(s.lastExport))}`:'Noch nie gesichert';
+  document.getElementById('sync').innerHTML=`<span class="dot ${dirty?'warn':''}"></span><span style="flex:1">${esc(t)}${dirty?' · ungesicherte Änderungen':''}</span><button onclick="exportData()">Sichern</button><button onclick="document.getElementById('importFile').click()">Holen</button>`;
+}
+
+/* ---------- Heute ---------- */
+function shiftDay(n){const d=addDays(UI.day,n);if(d>today())return;UI.day=d;render()}
+function vHeute(){
+  const d=UI.day,isT=d===today();
+  let h=`<div class="daynav"><button class="ib" onclick="shiftDay(-1)" aria-label="Tag zurück">‹</button><div class="dn">${isT?'Heute, ':''}${fmtDay(d)}<input type="date" value="${d}" max="${today()}" onchange="UI.day=this.value&&this.value<=today()?this.value:today();render()"></div><button class="ib" onclick="shiftDay(1)" ${isT?'disabled':''} aria-label="Tag vor">›</button></div>`;
+  const wk=monday(today());
+  if(isT&&!D.weights.some(w=>monday(w.date)===wk)){const mon=new Date().getDay()===1;h+=`<div class="banner" onclick="formGewicht()">⚖️ <b>${mon?'Montag: Wiegen':'Diese Woche noch nicht gewogen'}</b><span>Eintragen ›</span></div>`}
+  h+=`<div class="quick"><button onclick="formEssen()"><span>🍽️</span>Essen</button><button onclick="formBefinden()"><span>💭</span>Befinden</button><button onclick="formStuhl()"><span>🚽</span>Stuhlgang</button><button onclick="formTraining()"><span>🏃</span>Training</button></div>`;
+  const tr=D.trainings.filter(t=>t.date===d);
+  if(tr.length)h+=`<h2>Training</h2>`+tr.map(t=>cardTraining(t)).join('');
+  const items=D.log.filter(e=>e.ts.slice(0,10)===d).sort((a,b)=>a.ts<b.ts?-1:1);
+  h+=`<h2>Tagebuch</h2>`+(items.length?items.map(e=>cardLog(e)).join(''):`<p class="empty">Noch nichts eingetragen.<br>Befinden und Stuhlgang gehen auch ohne Mahlzeit.</p>`);
+  const w=D.weights.find(x=>x.date===d);
+  if(w)h+=`<div class="item" onclick="formGewicht('${w.id}')"><div class="ic">⚖️</div><div class="bd"><div class="tt"><b>${fmtNum(w.kg)} kg</b><span>Gewicht</span></div></div></div>`;
+  return h;
+}
+function cardLog(e,showDate){
+  const t=e.ts.slice(11,16);let ic,ti,sub='';
+  if(e.type==='essen'){ic='🍽️';ti=esc(e.gericht||'Essen');sub=(e.zutaten||[]).map(z=>`<span class="tag">${esc(z)}</span>`).join('')}
+  else if(e.type==='befinden'){ic='💭';ti=e.wohl?'Befinden: '+WOHL[e.wohl]:'Beschwerden';sub=(e.beschwerden||[]).map(b=>`<span class="tag s${sev(b.s)}">${esc(b.k)} ${b.s}</span>`).join('')}
+  else{ic='🚽';ti='Stuhlgang Typ '+e.bristol;sub=`<span class="tag b${e.bristol}">${BRISTOL[e.bristol][0]} · ${BRISTOL[e.bristol][1]}</span>`}
+  if(e.notiz)sub+=`<div class="note">${esc(e.notiz)}</div>`;
+  return `<div class="item" onclick="editLog('${e.id}')"><div class="ic">${ic}</div><div class="bd"><div class="tt"><b>${ti}</b><span>${showDate?fmtDay(e.ts.slice(0,10))+' ':''}${t}</span></div>${sub?`<div class="sub">${sub}</div>`:''}</div></div>`;
+}
+function cardTraining(t,showDate){
+  const info=t.done?[t.dauer?t.dauer+' min':'',t.distanz?fmtNum(t.distanz,2)+' km':'',t.gefuehl?'Gefühl '+t.gefuehl+'/5':''].filter(Boolean).join(' · '):'';
+  return `<div class="item tr ${t.done?'done':''}"><button class="chk ${t.done?'on':''}" onclick="toggleDone('${t.id}')" aria-label="Erledigt">${t.done?'✓':''}</button><div class="bd" onclick="formTraining('${t.id}')"><div class="tt"><b>${esc(t.titel||t.art)}</b><span>${showDate?fmtDay(t.date)+' · ':''}${esc(t.art)}</span></div>${t.details||info||t.notiz?`<div class="sub">${t.details?`<div class="note">${esc(t.details)}</div>`:''}${info?`<span class="tag b4">${info}</span>`:''}${t.notiz?`<div class="note">${esc(t.notiz)}</div>`:''}</div>`:''}</div></div>`;
+}
+function toggleDone(id){const t=D.trainings.find(x=>x.id===id);if(!t)return;t.done=!t.done;save();render();if(t.done)toast('Erledigt. Antippen für Dauer und Strecke.')}
+function editLog(id){const e=D.log.find(x=>x.id===id);if(!e)return;({essen:formEssen,befinden:formBefinden,stuhl:formStuhl})[e.type](id)}
+
+/* ---------- Modal ---------- */
+function modal(title,body,{onSave,onDelete,saveLabel='Sichern'}={}){
+  const o=document.createElement('div');o.className='ov';
+  o.innerHTML=`<div class="sheet"><div class="sh"><button class="lk" data-x>${onSave?'Abbrechen':'Schließen'}</button><b>${title}</b>${onSave?`<button class="lk strong" data-s>${saveLabel}</button>`:'<span style="min-width:84px"></span>'}</div><div class="sb">${body}${onDelete?'<button class="del" data-d>Löschen</button>':''}</div></div>`;
+  document.body.appendChild(o);document.body.style.overflow='hidden';
+  const close=()=>{o.remove();document.body.style.overflow=''};
+  o.querySelector('[data-x]').onclick=close;
+  if(onSave)o.querySelector('[data-s]').onclick=()=>{if(onSave(o)!==false)close()};
+  if(onDelete)o.querySelector('[data-d]').onclick=()=>{if(confirm('Wirklich löschen?')){onDelete();close()}};
+  o.close=close;return o;
+}
+function defDT(e){if(e&&e.ts)return[e.ts.slice(0,10),e.ts.slice(11,16)];const d=UI.tab==='heute'?UI.day:today();return[d,d===today()?hm(new Date()):'12:00']}
+function dtFields(d,t){return `<div class="row2"><label>Datum<input type="date" name="d" value="${d}"></label><label>Uhrzeit<input type="time" name="t" value="${t}"></label></div>`}
+function readTs(o){return(val(o,'d')||today())+'T'+(val(o,'t')||'12:00')}
+function afterSave(day){if(UI.tab==='heute'&&day)UI.day=day>today()?today():day;render();toast('Gespeichert')}
+
+/* ---------- Formulare: Tagebuch ---------- */
+function topIngredients(n){const c={};D.log.forEach(e=>{if(e.type==='essen')(e.zutaten||[]).forEach(z=>{const k=z.toLowerCase();c[k]=c[k]||{z,n:0};c[k].n++})});return Object.values(c).sort((a,b)=>b.n-a.n).slice(0,n).map(x=>x.z)}
+function uniqueDishes(){const s=new Map();D.log.forEach(e=>{if(e.type==='essen'&&e.gericht)s.set(e.gericht.toLowerCase(),e)});return[...s.values()]}
+function addZ(btn){const ta=btn.closest('.sb').querySelector('[name=zutaten]');const cur=splitZ(ta.value);cur.push(btn.dataset.z);ta.value=splitZ(cur.join(',')).join(', ');btn.remove()}
+function fillDish(inp){const m=uniqueDishes().find(e=>e.gericht.toLowerCase()===inp.value.trim().toLowerCase());const ta=inp.closest('.sb').querySelector('[name=zutaten]');if(m&&!ta.value.trim()){ta.value=(m.zutaten||[]).join(', ');toast('Zutaten vom letzten Mal übernommen')}}
+function formEssen(id){
+  const e=id?D.log.find(x=>x.id===id):null;const[d,t]=defDT(e);
+  const have=(e?.zutaten||[]).map(z=>z.toLowerCase());const top=topIngredients(16).filter(z=>!have.includes(z.toLowerCase()));
+  modal(e?'Essen bearbeiten':'Essen',`${dtFields(d,t)}
+  <label>Was hast du gegessen?<input name="gericht" value="${esc(e?.gericht||'')}" placeholder="z. B. Pasta Pesto" list="dl-ger" onchange="fillDish(this)" autocomplete="off"></label>
+  <datalist id="dl-ger">${uniqueDishes().map(x=>`<option value="${esc(x.gericht)}">`).join('')}</datalist>
+  <label>Zutaten, mit Komma getrennt<textarea name="zutaten" rows="2" placeholder="Weizen, Basilikum, Parmesan, Knoblauch">${esc((e?.zutaten||[]).join(', '))}</textarea></label>
+  ${top.length?`<div class="chips">${top.map(z=>`<button type="button" class="chip" data-z="${esc(z)}" onclick="addZ(this)">+ ${esc(z)}</button>`).join('')}</div>`:''}
+  <label>Notiz<input name="notiz" value="${esc(e?.notiz||'')}" placeholder="z. B. Restaurant, sehr scharf, viel gegessen"></label>
+  <p class="hint">Je genauer die Zutaten, desto besser findet „Auslöser“ heraus, was dir nicht bekommt.</p>`,
+  {onSave:o=>{const g=val(o,'gericht'),z=splitZ(val(o,'zutaten'));if(!g&&!z.length){alert('Bitte Gericht oder Zutaten eintragen.');return false}
+    const x=e||{id:uid(),type:'essen'};Object.assign(x,{ts:readTs(o),gericht:g,zutaten:z,notiz:val(o,'notiz')});if(!e)D.log.push(x);save();afterSave(x.ts.slice(0,10))},
+   onDelete:e?()=>{D.log=D.log.filter(y=>y!==e);save();render()}:null});
+}
+function togSym(b){b.parentElement.classList.toggle('on')}
+function symBlock(k,v){return `<div class="sym ${v?'on':''}" data-k="${esc(k)}"><button type="button" onclick="togSym(this)">${esc(k)}</button><div class="rng"><span style="font-size:12px;color:var(--muted)">leicht</span><input type="range" min="1" max="10" value="${v||5}" oninput="this.parentElement.querySelector('b').textContent=this.value"><span style="font-size:12px;color:var(--muted)">stark</span><b>${v||5}</b></div></div>`}
+function formBefinden(id){
+  const e=id?D.log.find(x=>x.id===id):null;const[d,t]=defDT(e);
+  const sel={};(e?.beschwerden||[]).forEach(b=>sel[b.k]=b.s);
+  const groups={};D.settings.symptoms.forEach(s=>(groups[s.g]=groups[s.g]||[]).push(s.k));
+  Object.keys(sel).forEach(k=>{if(!D.settings.symptoms.some(s=>s.k===k))(groups.Eigene=groups.Eigene||[]).push(k)});
+  modal(e?'Befinden bearbeiten':'Befinden',`${dtFields(d,t)}
+  <label>Wie geht es dir? (optional)</label>
+  <div class="seg5">${[1,2,3,4,5].map(i=>`<label><input type="radio" name="wohl" value="${i}" ${e?.wohl==i?'checked':''}><span>${i}<small>${WOHL[i]}</small></span></label>`).join('')}</div>
+  ${Object.entries(groups).map(([g,ks])=>`<div class="grp">${esc(g)}</div>${ks.map(k=>symBlock(k,sel[k])).join('')}`).join('')}
+  <label>Andere Beschwerde (wird in die Liste aufgenommen)<input name="andere" placeholder="z. B. Kopfschmerzen"></label>
+  <label>Notiz<input name="notiz" value="${esc(e?.notiz||'')}" placeholder="z. B. seit dem Aufstehen"></label>`,
+  {onSave:o=>{
+    const w=o.querySelector('[name=wohl]:checked');const bs=[...o.querySelectorAll('.sym.on')].map(s=>({k:s.dataset.k,s:+s.querySelector('input').value}));
+    const an=val(o,'andere');if(an){const k=symNorm(an);ensureSym(k);if(!bs.some(b=>b.k===k))bs.push({k,s:5})}
+    if(!w&&!bs.length&&!val(o,'notiz')){alert('Bitte Befinden oder eine Beschwerde auswählen.');return false}
+    const x=e||{id:uid(),type:'befinden'};Object.assign(x,{ts:readTs(o),wohl:w?+w.value:null,beschwerden:bs,notiz:val(o,'notiz')});if(!e)D.log.push(x);save();afterSave(x.ts.slice(0,10))},
+   onDelete:e?()=>{D.log=D.log.filter(y=>y!==e);save();render()}:null});
+}
+function formStuhl(id){
+  const e=id?D.log.find(x=>x.id===id):null;const[d,t]=defDT(e);
+  modal(e?'Stuhlgang bearbeiten':'Stuhlgang',`${dtFields(d,t)}
+  <label>Bristol-Typ</label><div class="bri">${[1,2,3,4,5,6,7].map(i=>`<label><input type="radio" name="b" value="${i}" ${e?.bristol==i?'checked':''}><span class="mini b${i}">${i}</span><span>${BRISTOL[i][0]}<small>${BRISTOL[i][1]}</small></span></label>`).join('')}</div>
+  <label>Notiz<input name="notiz" value="${esc(e?.notiz||'')}" placeholder="z. B. sehr dringend, Schleim, Farbe"></label>`,
+  {onSave:o=>{const b=o.querySelector('[name=b]:checked');if(!b){alert('Bitte einen Typ auswählen.');return false}
+    const x=e||{id:uid(),type:'stuhl'};Object.assign(x,{ts:readTs(o),bristol:+b.value,notiz:val(o,'notiz')});if(!e)D.log.push(x);save();afterSave(x.ts.slice(0,10))},
+   onDelete:e?()=>{D.log=D.log.filter(y=>y!==e);save();render()}:null});
+}
+
+/* ---------- Formulare: Sport ---------- */
+function formTraining(id){
+  const t=id?D.trainings.find(x=>x.id===id):null;const d=t?.date||(UI.tab==='heute'?UI.day:today());
+  modal(t?'Training bearbeiten':'Training',`
+  <div class="row2"><label>Datum<input type="date" name="d" value="${d}"></label><label>Art<select name="art">${ARTEN.map(a=>`<option ${t?.art===a?'selected':''}>${a}</option>`).join('')}</select></label></div>
+  <label>Titel<input name="titel" value="${esc(t?.titel||'')}" placeholder="z. B. Lockerer Lauf"></label>
+  <label>Was ist geplant?<textarea name="details" rows="2" placeholder="z. B. 30 min locker, Puls unter 150">${esc(t?.details||'')}</textarea></label>
+  <div class="grp">Ergebnis</div>
+  <label class="ck"><input type="checkbox" name="done" ${t?.done||(!t&&d<=today())?'checked':''}> Erledigt</label>
+  <div class="row2"><label>Dauer (min)<input name="dauer" inputmode="numeric" value="${t?.dauer||''}" placeholder="30"></label><label>Strecke (km)<input name="distanz" inputmode="decimal" value="${t?.distanz?String(t.distanz).replace('.',','):''}" placeholder="5,2"></label></div>
+  <label>Wie war es?</label><div class="seg5">${[1,2,3,4,5].map(i=>`<label><input type="radio" name="gef" value="${i}" ${t?.gefuehl==i?'checked':''}><span>${i}<small>${['','sehr hart','hart','okay','gut','super'][i]}</small></span></label>`).join('')}</div>
+  <label>Notiz<input name="notiz" value="${esc(t?.notiz||'')}" placeholder="z. B. Knie gezwickt"></label>`,
+  {onSave:o=>{const dd=val(o,'d')||today();const x=t||{id:uid()};const g=o.querySelector('[name=gef]:checked');const dist=pNum(val(o,'distanz'));const dau=parseInt(val(o,'dauer'));
+    Object.assign(x,{date:dd,art:val(o,'art'),titel:val(o,'titel'),details:val(o,'details'),done:o.querySelector('[name=done]').checked,dauer:isNaN(dau)?null:dau,distanz:isNaN(dist)?null:dist,gefuehl:g?+g.value:null,notiz:val(o,'notiz')});
+    if(!x.titel&&!x.details)x.titel=x.art;if(!t){x.planned=dd>today();D.trainings.push(x)}save();afterSave(dd)},
+   onDelete:t?()=>{D.trainings=D.trainings.filter(y=>y!==t);save();render()}:null});
+}
+function formGewicht(id){
+  const w=id?D.weights.find(x=>x.id===id):null;const last=[...D.weights].sort((a,b)=>a.date<b.date?1:-1)[0];
+  modal(w?'Gewicht bearbeiten':'Gewicht',`
+  <label>Datum<input type="date" name="d" value="${w?.date||today()}"></label>
+  <label>Gewicht (kg)<input name="kg" inputmode="decimal" value="${w?String(w.kg).replace('.',','):''}" placeholder="${last?String(last.kg).replace('.',','):'70,5'}"></label>
+  <label>Notiz<input name="notiz" value="${esc(w?.notiz||'')}" placeholder="z. B. nach dem Aufstehen, vor dem Frühstück"></label>
+  <p class="hint">Am besten jeden Montag direkt nach dem Aufstehen, nach dem Klo, vor dem Essen. So sind die Werte vergleichbar.</p>`,
+  {onSave:o=>{const kg=pNum(val(o,'kg'));if(!(kg>20&&kg<400)){alert('Bitte ein gültiges Gewicht eintragen.');return false}
+    const dd=val(o,'d')||today();const other=D.weights.find(x=>x.date===dd&&x!==w);if(other)D.weights=D.weights.filter(x=>x!==other);
+    const x=w||{id:uid()};Object.assign(x,{date:dd,kg,notiz:val(o,'notiz')});if(!w)D.weights.push(x);save();render();toast('Gespeichert')},
+   onDelete:w?()=>{D.weights=D.weights.filter(y=>y!==w);save();render()}:null});
+}
+function formZiel(id){
+  const g=id?D.goals.find(x=>x.id===id):null;
+  modal(g?'Ziel bearbeiten':'Neues Ziel',`
+  <label>Ziel<input name="titel" value="${esc(g?.titel||'')}" placeholder="z. B. 10 km unter 55 min"></label>
+  <label>Bis wann? (optional)<input type="date" name="d" value="${g?.datum||''}"></label>
+  <label>Zielgewicht in kg (optional, erscheint im Gewichts-Diagramm)<input name="kg" inputmode="decimal" value="${g?.kg?String(g.kg).replace('.',','):''}"></label>
+  <label>Details<textarea name="details" rows="3">${esc(g?.details||'')}</textarea></label>
+  <label class="ck" style="margin-top:14px"><input type="checkbox" name="done" ${g?.done?'checked':''}> Erreicht</label>`,
+  {onSave:o=>{const ti=val(o,'titel');if(!ti){alert('Bitte das Ziel eintragen.');return false}const kg=pNum(val(o,'kg'));
+    const x=g||{id:uid()};Object.assign(x,{titel:ti,datum:val(o,'d'),kg:isNaN(kg)?null:kg,details:val(o,'details'),done:o.querySelector('[name=done]').checked});if(!g)D.goals.push(x);save();render();toast('Gespeichert')},
+   onDelete:g?()=>{D.goals=D.goals.filter(y=>y!==g);save();render()}:null});
+}
+
+/* ---------- Einfügen ---------- */
+function pDate(s,mode){
+  s=(s||'').trim().toLowerCase();const t=today();
+  if(!s||s==='heute')return t;if(s==='gestern')return addDays(t,-1);if(s==='vorgestern')return addDays(t,-2);if(s==='morgen')return addDays(t,1);
+  let y,m,d,hasY=true,r;
+  if(r=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)){y=+r[1];m=+r[2];d=+r[3]}
+  else if(r=s.match(/^(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?$/)){d=+r[1];m=+r[2];if(r[3]){y=+r[3];if(y<100)y+=2000}else{y=new Date().getFullYear();hasY=false}}
+  else throw 'Datum „'+s+'“ nicht erkannt';
+  const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d)throw 'Datum „'+s+'“ gibt es nicht';
+  let out=ymd(dt);
+  if(!hasY&&mode==='past'&&out>t)out=ymd(new Date(y-1,m-1,d));
+  if(!hasY&&mode==='future'&&out<addDays(t,-60))out=ymd(new Date(y+1,m-1,d));
+  return out;
+}
+function pTime(s,d){s=(s||'').trim();if(!s)return d===today()?hm(new Date()):'12:00';const r=s.match(/^(\d{1,2})[:.](\d{2})$/)||s.match(/^(\d{1,2})$/);if(!r||+r[1]>23||+(r[2]||0)>59)throw 'Uhrzeit „'+s+'“ nicht erkannt';return pad(+r[1])+':'+pad(+(r[2]||0))}
+function pSym(s){return String(s||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const r=x.match(/^(.*?)[\s:=]+(\d{1,2})$/);const k=symNorm((r?r[1]:x).trim());const v=r?Math.min(10,Math.max(1,+r[2])):5;return{k,s:v}})}
+function parseBlock(txt){
+  const ok=[],err=[];
+  String(txt||'').split(/\r?\n/).forEach((line,i)=>{
+    line=line.trim().replace(/^[-*•]\s*/,'').replace(/^`+|`+$/g,'').trim();if(!line||line.startsWith('#')||/^```/.test(line))return;
+    const p=line.split(';').map(s=>s.trim());const typ=p[0].toLowerCase();
+    try{
+      let it;
+      if(typ==='essen'){const d=pDate(p[1],'past');const g=p[3]||'',z=splitZ(p[4]);if(!g&&!z.length)throw 'Gericht fehlt';it={kind:'log',x:{type:'essen',ts:d+'T'+pTime(p[2],d),gericht:g,zutaten:z,notiz:p[5]||''}}}
+      else if(typ==='befinden'||typ==='beschwerden'||typ==='beschwerde'){const d=pDate(p[1],'past');const w=p[3]?parseInt(p[3]):null;if(w!==null&&!(w>=1&&w<=5))throw 'Befinden muss 1 bis 5 sein';const bs=pSym(p[4]);if(!w&&!bs.length)throw 'Befinden oder Beschwerde fehlt';it={kind:'log',x:{type:'befinden',ts:d+'T'+pTime(p[2],d),wohl:w,beschwerden:bs,notiz:p[5]||''}}}
+      else if(typ==='stuhl'||typ==='stuhlgang'){const d=pDate(p[1],'past');const b=parseInt(p[3]);if(!(b>=1&&b<=7))throw 'Bristol-Typ 1 bis 7 fehlt';it={kind:'log',x:{type:'stuhl',ts:d+'T'+pTime(p[2],d),bristol:b,notiz:p[4]||''}}}
+      else if(typ==='training'){const d=pDate(p[1],'future');let a=cap((p[2]||'Sonstiges').toLowerCase());if(a==='Mobilitaet')a='Mobilität';if(!ARTEN.includes(a))a='Sonstiges';it={kind:'training',x:{date:d,art:a,titel:p[3]||a,details:p[4]||'',done:false,planned:true,dauer:null,distanz:null,gefuehl:null,notiz:''}}}
+      else if(typ==='gewicht'){const d=pDate(p[1],'past');const kg=pNum(p[2]);if(!(kg>20&&kg<400))throw 'Gewicht ungültig';it={kind:'gewicht',x:{date:d,kg,notiz:p[3]||''}}}
+      else if(typ==='ziel'){const d=p[1]?pDate(p[1],'future'):'';if(!p[2])throw 'Ziel fehlt';const kg=pNum(p[4]);it={kind:'ziel',x:{datum:d,titel:p[2],details:p[3]||'',kg:isNaN(kg)?null:kg,done:false}}}
+      else throw 'Unbekannter Typ „'+p[0]+'“';
+      it.dup=isDup(it);it.line=i+1;ok.push(it);
+    }catch(e){err.push('Zeile '+(i+1)+': '+e)}
+  });
+  return{ok,err};
+}
+function isDup(it){const x=it.x;
+  if(it.kind==='log')return D.log.some(e=>e.type===x.type&&e.ts===x.ts&&(e.gericht||'')===(x.gericht||'')&&(e.bristol||0)===(x.bristol||0));
+  if(it.kind==='training')return D.trainings.some(t=>t.date===x.date&&t.titel===x.titel);
+  if(it.kind==='gewicht')return D.weights.some(w=>w.date===x.date&&w.kg===x.kg);
+  if(it.kind==='ziel')return D.goals.some(g=>g.titel===x.titel);return false}
+function descr(it){const x=it.x;
+  if(it.kind==='log'){const dt=fmtDay(x.ts.slice(0,10))+' '+x.ts.slice(11,16);if(x.type==='essen')return'🍽️ '+dt+' '+(x.gericht||'')+(x.zutaten.length?' ('+x.zutaten.join(', ')+')':'');if(x.type==='befinden')return'💭 '+dt+' '+(x.wohl?WOHL[x.wohl]+' ':'')+x.beschwerden.map(b=>b.k+' '+b.s).join(', ');return'🚽 '+dt+' Typ '+x.bristol}
+  if(it.kind==='training')return'🏃 '+fmtDay(x.date)+' '+x.art+': '+x.titel;if(it.kind==='gewicht')return'⚖️ '+fmtDay(x.date)+' '+fmtNum(x.kg)+' kg';return'🎯 '+x.titel}
+function applyItem(it){const x=Object.assign({id:uid()},it.x);
+  if(it.kind==='log'){if(x.type==='befinden')x.beschwerden.forEach(b=>ensureSym(b.k));D.log.push(x)}
+  else if(it.kind==='training')D.trainings.push(x);
+  else if(it.kind==='gewicht'){D.weights=D.weights.filter(w=>w.date!==x.date);D.weights.push(x)}
+  else D.goals.push(x)}
+function prevPaste(ta){const r=parseBlock(ta.value);const box=ta.closest('.sb').querySelector('.prev');
+  box.innerHTML=r.ok.map(it=>`<div class="${it.dup?'d':''}">${esc(descr(it))}${it.dup?' · schon vorhanden, wird übersprungen':''}</div>`).join('')+r.err.map(e=>`<div class="e">${esc(e)}</div>`).join('')}
+async function pasteClip(btn){try{const t=await navigator.clipboard.readText();const ta=btn.closest('.sb').querySelector('textarea');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+t;prevPaste(ta)}catch(e){toast('Bitte lange ins Feld tippen und „Einsetzen“ wählen')}}
+async function copyPrompt(){try{await navigator.clipboard.writeText(GEMINI);toast('Gemini-Text kopiert')}catch(e){prompt('Text kopieren:',GEMINI)}}
+function formPaste(){
+  modal('Einfügen',`<p class="hint">Text von Gemini oder Claude hier einsetzen. Eine Zeile pro Eintrag, Felder mit ; getrennt. Datum leer oder „heute“ = heute, Uhrzeit leer = jetzt.</p>
+  <textarea name="txt" rows="7" placeholder="Essen; heute; 12:30; Pasta Pesto; Weizen, Basilikum, Parmesan, Knoblauch;" oninput="prevPaste(this)"></textarea>
+  <div class="btnrow"><button type="button" class="btn2" onclick="pasteClip(this)">Aus Zwischenablage</button><button type="button" class="btn2" onclick="copyPrompt()">Text für Gemini kopieren</button></div>
+  <div class="prev"></div>
+  <details><summary>Alle Formate</summary><pre>Essen; Datum; Uhrzeit; Gericht; Zutat, Zutat; Notiz
+Befinden; Datum; Uhrzeit; 1-5; Blähungen 6, Übelkeit 3; Notiz
+Stuhl; Datum; Uhrzeit; Bristol 1-7; Notiz
+Training; Datum; Lauf/Kraft/Mobilität/Sonstiges; Titel; Details
+Gewicht; Datum; kg; Notiz
+Ziel; Bis-Datum; Ziel; Details; Zielgewicht
+
+Datum: heute, gestern, 21.12., 21.12.2026
+Felder dürfen leer bleiben, die ; aber stehen lassen.</pre></details>`,
+  {saveLabel:'Übernehmen',onSave:o=>{const r=parseBlock(val(o,'txt'));const neu=r.ok.filter(it=>!it.dup);
+    if(!neu.length){alert(r.err.length?'Keine gültige Zeile:\n'+r.err.join('\n'):r.ok.length?'Alles schon vorhanden.':'Nichts eingefügt.');return false}
+    if(r.err.length&&!confirm(r.err.length+' Zeile(n) mit Fehler werden übersprungen:\n'+r.err.join('\n')+'\n\n'+neu.length+' Einträge übernehmen?'))return false;
+    neu.forEach(applyItem);save();render();toast(neu.length+' übernommen')}});
+}
+
+/* ---------- Verlauf ---------- */
+function vVerlauf(){return `<input class="search" type="search" placeholder="Suchen: Essen, Zutat, Beschwerde, Notiz" value="${esc(UI.q)}" oninput="UI.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(()=>{document.getElementById('vlist').innerHTML=vList()},200)"><div id="vlist">${vList()}</div>`}
+function vList(){
+  const q=UI.q.trim().toLowerCase();
+  const txt=e=>[e.gericht,(e.zutaten||[]).join(' '),(e.beschwerden||[]).map(b=>b.k).join(' '),e.notiz,e.type==='stuhl'?'stuhlgang typ '+e.bristol+' '+BRISTOL[e.bristol].join(' '):'',e.wohl?WOHL[e.wohl]:''].join(' ').toLowerCase();
+  const items=D.log.filter(e=>!q||txt(e).includes(q));
+  const trs=D.trainings.filter(t=>t.done&&(!q||[t.titel,t.art,t.details,t.notiz].join(' ').toLowerCase().includes(q)));
+  const days={};items.forEach(e=>(days[e.ts.slice(0,10)]=days[e.ts.slice(0,10)]||{l:[],t:[]}).l.push(e));trs.forEach(t=>(days[t.date]=days[t.date]||{l:[],t:[]}).t.push(t));
+  const keys=Object.keys(days).sort().reverse();
+  if(!keys.length)return `<p class="empty">${q?'Nichts gefunden.':'Noch keine Einträge.'}</p>`;
+  let h='';keys.slice(0,UI.vn).forEach(k=>{const g=days[k];g.l.sort((a,b)=>a.ts<b.ts?-1:1);
+    const mx=Math.max(0,...g.l.filter(e=>e.type==='befinden').flatMap(e=>(e.beschwerden||[]).map(b=>b.s)));const st=g.l.filter(e=>e.type==='stuhl');
+    h+=`<div class="dayh"><b>${fmtDay(k,true)}</b><span>${g.l.filter(e=>e.type==='essen').length} Essen${mx?' · Beschwerden bis '+mx:''}${st.length?' · Stuhl '+st.map(s=>s.bristol).join(', '):''}</span></div>`+g.t.map(t=>cardTraining(t)).join('')+g.l.map(e=>cardLog(e)).join('')});
+  if(keys.length>UI.vn)h+=`<div class="btnrow" style="justify-content:center"><button class="btn2" onclick="UI.vn+=14;document.getElementById('vlist').innerHTML=vList()">Ältere Tage zeigen</button></div>`;
+  return h;
+}
+
+/* ---------- Auslöser ---------- */
+function analyze(filter){
+  const S=D.settings,W=S.window*3600e3;
+  const isBad=e=>{if(e.type==='stuhl')return(filter==='alle'||filter==='__stuhl')&&e.bristol>=S.bristolBad;
+    if(e.type==='befinden'&&filter!=='__stuhl')return(e.beschwerden||[]).some(b=>b.s>=S.minStrength&&(filter==='alle'||b.k===filter));return false};
+  const bad=D.log.filter(isBad).map(e=>+parseLocal(e.ts));
+  const meals=D.log.filter(e=>e.type==='essen').map(m=>({m,t:+parseLocal(m.ts)}));
+  let badMeals=0;const ing={},dish={};
+  for(const{m,t}of meals){const hit=bad.some(b=>b>t&&b<=t+W);if(hit)badMeals++;
+    const seen=new Set();(m.zutaten||[]).forEach(z=>{const k=z.toLowerCase();if(seen.has(k))return;seen.add(k);ing[k]=ing[k]||{name:z,n:0,b:0};ing[k].n++;if(hit)ing[k].b++});
+    const dk=(m.gericht||'').trim().toLowerCase();if(dk){dish[dk]=dish[dk]||{name:m.gericht,n:0,b:0};dish[dk].n++;if(hit)dish[dk].b++}}
+  const orphan=bad.filter(b=>!meals.some(x=>x.t<b&&x.t>=b-W)).length;
+  return{meals:meals.length,badMeals,base:meals.length?badMeals/meals.length:0,bad:bad.length,orphan,ing:Object.values(ing),dish:Object.values(dish)};
+}
+function vAusloeser(){
+  const S=D.settings,f=UI.trig,r=analyze(f);
+  const opts=[['alle','Alle Beschwerden + Durchfall'],['__stuhl','Nur Durchfall (Stuhl Typ '+S.bristolBad+' bis 7)'],...S.symptoms.map(s=>[s.k,s.k])];
+  let h=`<select class="search" onchange="UI.trig=this.value;render()">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===f?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  h+=`<div class="stats"><div class="stat"><small>Mahlzeiten</small><b>${r.meals}</b></div><div class="stat"><small>danach Probleme</small><b>${r.meals?Math.round(r.base*100)+' %':'0'}</b></div><div class="stat"><small>ohne Essen davor</small><b>${r.orphan}</b></div></div>`;
+  h+=`<p class="hint">„Danach Probleme“: innerhalb von ${S.window} h nach dem Essen kam ${f==='__stuhl'?'Stuhl ab Typ '+S.bristolBad:f==='alle'?'eine Beschwerde ab Stärke '+S.minStrength+' oder Stuhl ab Typ '+S.bristolBad:'„'+esc(f)+'“ ab Stärke '+S.minStrength}. Das ist der Normalwert, mit dem jede Zutat verglichen wird.</p>`;
+  h+=`<div class="seg"><button class="${UI.trigMode==='zutaten'?'on':''}" onclick="UI.trigMode='zutaten';render()">Zutaten</button><button class="${UI.trigMode==='gerichte'?'on':''}" onclick="UI.trigMode='gerichte';render()">Gerichte</button></div>`;
+  const list=(UI.trigMode==='zutaten'?r.ing:r.dish);
+  const enough=list.filter(x=>x.n>=S.minCount).map(x=>Object.assign(x,{rate:x.b/x.n})).sort((a,b)=>b.rate-a.rate||b.b-a.b||b.n-a.n);
+  const few=list.filter(x=>x.n<S.minCount&&x.b>0).sort((a,b)=>b.b-a.b);
+  if(!r.meals)h+=`<p class="empty">Noch keine Mahlzeiten. Trag ein paar Tage lang alles ein, dann erscheinen hier Hinweise.</p>`;
+  else if(!enough.length)h+=`<p class="empty">Noch zu wenig Daten. Jede Zutat braucht mindestens ${S.minCount} Mahlzeiten.</p>`;
+  else{h+=`<div class="card">`+enough.map(x=>{const sus=x.b>=2&&x.rate>=r.base+0.2,okk=x.rate<=r.base*0.5;const col=sus?'var(--bad)':okk?'var(--good)':'var(--warn)';
+    return `<div class="trow"><span class="nm">${esc(x.name)}</span>${sus?'<span class="pill bad">Verdacht</span>':okk?'<span class="pill ok">unauffällig</span>':''}<div class="bar"><i style="width:${Math.round(x.rate*100)}%;background:${col}"></i><em style="left:${Math.round(r.base*100)}%"></em></div><span class="ct">${x.b} von ${x.n}</span></div>`}).join('')+`</div>`;
+    h+=`<p class="hint">Balken: wie oft danach Probleme kamen. Strich: dein Normalwert. „Verdacht“ = mindestens 20 Prozentpunkte über normal und mindestens 2-mal.</p>`}
+  if(few.length)h+=`<details><summary>Noch zu selten gegessen (${few.length})</summary><div class="card">${few.map(x=>`<div class="trow"><span class="nm">${esc(x.name)}</span><span class="ct">${x.b} von ${x.n}</span></div>`).join('')}</div></details>`;
+  h+=`<h2>Letzte 14 Tage</h2><div class="card"><div class="dgrid"><span class="h">Tag</span><span class="h">Essen</span><span class="h">Beschw.</span><span class="h">Stuhl</span>`;
+  for(let i=0;i<14;i++){const d=addDays(today(),-i);const l=D.log.filter(e=>e.ts.slice(0,10)===d);const mx=Math.max(0,...l.filter(e=>e.type==='befinden').flatMap(e=>(e.beschwerden||[]).map(b=>b.s)));const st=l.filter(e=>e.type==='stuhl').sort((a,b)=>a.ts<b.ts?-1:1);
+    h+=`<div class="r" onclick="UI.tab='heute';UI.day='${d}';render();scrollTo(0,0)"><span>${fmtDay(d)}</span><span>${l.filter(e=>e.type==='essen').length||'·'}</span><span>${mx?`<span class="tag s${sev(mx)}">${mx}</span>`:'·'}</span><span>${st.map(s=>`<span class="mini b${s.bristol}">${s.bristol}</span>`).join('')||'·'}</span></div>`}
+  h+=`</div></div>`;
+  h+=`<p class="hint">Das sind Zusammenhänge, kein Beweis. Was du fast täglich isst, taucht automatisch oft auf. Ein Verdacht lässt sich prüfen, indem du die Zutat 2 Wochen weglässt und dann gezielt wieder isst. Bei anhaltendem Durchfall, Blut im Stuhl, Gewichtsverlust ohne Grund oder starken Schmerzen bitte ärztlich abklären lassen (z. B. Atemtest auf Laktose oder Fruktose).</p>`;
+  return h;
+}
+
+/* ---------- Sport ---------- */
+function vSport(){
+  const s=UI.sport;
+  let h=`<div class="seg"><button class="${s==='plan'?'on':''}" onclick="UI.sport='plan';render()">Plan</button><button class="${s==='ziele'?'on':''}" onclick="UI.sport='ziele';render()">Ziele</button><button class="${s==='gewicht'?'on':''}" onclick="UI.sport='gewicht';render()">Gewicht</button></div>`;
+  return h+(s==='plan'?vPlan():s==='ziele'?vZiele():vGewicht());
+}
+function vPlan(){
+  const wk=monday(today());const tw=D.trainings.filter(t=>monday(t.date)===wk);const dn=tw.filter(t=>t.done);
+  const km=dn.reduce((a,t)=>a+(+t.distanz||0),0),min=dn.reduce((a,t)=>a+(+t.dauer||0),0);
+  let h=`<div class="stats"><div class="stat"><small>Diese Woche</small><b>${dn.length}/${tw.length}</b></div><div class="stat"><small>Kilometer</small><b>${fmtNum(km)}</b></div><div class="stat"><small>Minuten</small><b>${min}</b></div></div>
+  <div class="btnrow"><button class="btn" onclick="formTraining()">+ Training</button><button class="btn2" onclick="formPaste()">Plan einfügen</button></div>`;
+  const up=D.trainings.filter(t=>t.date>=wk).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  if(!D.trainings.length)return h+`<p class="empty">Noch kein Plan. Den machen wir zusammen im Chat. Ich gebe dir dann einen Block mit „Training; …“-Zeilen, den du über „Plan einfügen“ übernimmst.</p>`;
+  const byW={};up.forEach(t=>(byW[monday(t.date)]=byW[monday(t.date)]||[]).push(t));
+  Object.keys(byW).sort().forEach(w=>{h+=`<h2>${w===wk?'Diese Woche':w===addDays(wk,7)?'Nächste Woche':'Woche ab '+fmtDay(w)}</h2>`+byW[w].map(t=>cardTraining(t,true)).join('')});
+  if(!up.length)h+=`<p class="empty">Nichts mehr geplant.</p>`;
+  const past=D.trainings.filter(t=>t.date<wk).sort((a,b)=>a.date<b.date?1:-1);
+  if(past.length){const pd=past.filter(t=>t.done).length;h+=`<details><summary>Frühere Wochen (${pd} von ${past.length} erledigt)</summary>${past.slice(0,60).map(t=>cardTraining(t,true)).join('')}</details>`}
+  return h;
+}
+function vZiele(){
+  let h=`<div class="btnrow"><button class="btn" onclick="formZiel()">+ Ziel</button></div>`;
+  if(!D.goals.length)return h+`<p class="empty">Noch keine Ziele. Die legen wir zusammen fest.</p>`;
+  const lastW=[...D.weights].sort((a,b)=>a.date<b.date?1:-1)[0];
+  const list=[...D.goals].sort((a,b)=>(a.done-b.done)||((a.datum||'9')<(b.datum||'9')?-1:1));
+  return h+list.map(g=>{let extra='';if(g.datum&&!g.done){const days=Math.round((parseLocal(g.datum)-parseLocal(today()))/864e5);extra=days>=0?`noch ${days} Tage`:'Datum vorbei'}
+    if(g.kg&&lastW&&!g.done)extra+=(extra?' · ':'')+'noch '+fmtNum(Math.abs(lastW.kg-g.kg))+' kg';
+    return `<div class="item ${g.done?'tr done':''}" onclick="formZiel('${g.id}')"><div class="ic">${g.done?'✅':'🎯'}</div><div class="bd"><div class="tt"><b>${esc(g.titel)}</b><span>${g.datum?fmtDay(g.datum,true):''}</span></div><div class="sub">${extra?`<span class="tag">${extra}</span>`:''}${g.details?`<div class="note">${esc(g.details)}</div>`:''}</div></div></div>`}).join('');
+}
+function vGewicht(){
+  const ws=[...D.weights].sort((a,b)=>a.date<b.date?-1:1);
+  let h=`<div class="btnrow"><button class="btn" onclick="formGewicht()">+ Gewicht</button></div>`;
+  if(!ws.length)return h+`<p class="empty">Noch kein Gewicht eingetragen. Jeden Montag morgens wiegen und hier eintragen. Am Montag erinnert dich die App auf „Heute“.</p>`;
+  const last=ws.at(-1),prev=ws.at(-2),first=ws[0];
+  const dl=(a,b)=>{const v=a-b;return(v>0?'+':'')+fmtNum(v)};
+  h+=`<div class="stats"><div class="stat"><small>Aktuell</small><b>${fmtNum(last.kg)}</b></div><div class="stat"><small>zur Vorwoche</small><b>${prev?dl(last.kg,prev.kg):'·'}</b></div><div class="stat"><small>seit Start</small><b>${ws.length>1?dl(last.kg,first.kg):'·'}</b></div></div>`;
+  h+=weightChart(ws);
+  h+=`<h2>Einträge</h2>`+[...ws].reverse().map(w=>`<div class="item" onclick="formGewicht('${w.id}')"><div class="ic">⚖️</div><div class="bd"><div class="tt"><b>${fmtNum(w.kg)} kg</b><span>${fmtDay(w.date,true)}</span></div>${w.notiz?`<div class="sub"><div class="note">${esc(w.notiz)}</div></div>`:''}</div></div>`).join('');
+  return h;
+}
+function weightChart(all){
+  const ws=all.slice(-26);if(ws.length<2)return '';
+  const goal=D.goals.find(g=>g.kg&&!g.done);
+  const vals=ws.map(w=>w.kg).concat(goal?[goal.kg]:[]);
+  const lo=Math.floor(Math.min(...vals)-0.5),hi=Math.ceil(Math.max(...vals)+0.5);
+  const W=340,H=170,L=30,R=10,T=10,B=22;
+  const t0=+parseLocal(ws[0].date),t1=+parseLocal(ws.at(-1).date);
+  const x=d=>L+(+parseLocal(d)-t0)/((t1-t0)||1)*(W-L-R),y=v=>T+(hi-v)/((hi-lo)||1)*(H-T-B);
+  const mid=Math.round((lo+hi)/2);
+  let s=`<div class="card"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gewichtsverlauf">`;
+  [lo,mid,hi].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end">${v}</text>`});
+  if(goal)s+=`<line x1="${L}" x2="${W-R}" y1="${y(goal.kg)}" y2="${y(goal.kg)}" stroke="var(--good)" stroke-dasharray="4 4"/><text x="${W-R}" y="${y(goal.kg)-4}" text-anchor="end" style="fill:var(--good)">Ziel ${fmtNum(goal.kg)}</text>`;
+  s+=`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${ws.map(w=>x(w.date)+','+y(w.kg)).join(' ')}"/>`;
+  ws.forEach(w=>{s+=`<circle cx="${x(w.date)}" cy="${y(w.kg)}" r="3.5" fill="var(--accent)"><title>${fmtDay(w.date,true)}: ${fmtNum(w.kg)} kg</title></circle>`});
+  s+=`<text x="${L}" y="${H-5}">${fmtDay(ws[0].date)}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${fmtDay(ws.at(-1).date)}</text></svg></div>`;
+  return s;
+}
+
+/* ---------- Einstellungen + Abgleich ---------- */
+function symList(){return D.settings.symptoms.map((s,i)=>`<div class="trow"><span class="nm">${esc(s.k)}</span><span class="ct">${esc(s.g)}</span><button onclick="delSym(${i})" aria-label="Entfernen">✕</button></div>`).join('')}
+function delSym(i){D.settings.symptoms.splice(i,1);save();document.getElementById('slist').innerHTML=symList()}
+function addSym(btn){const sb=btn.closest('.sb');const k=sb.querySelector('[name=nsym]').value.trim();if(!k)return;const g=sb.querySelector('[name=ngrp]').value;if(D.settings.symptoms.some(s=>s.k.toLowerCase()===k.toLowerCase())){toast('Gibt es schon');return}D.settings.symptoms.push({k:cap(k),g});save();sb.querySelector('[name=nsym]').value='';document.getElementById('slist').innerHTML=symList()}
+function formSettings(){
+  const S=D.settings,hasBk=!!localStorage.getItem(KEY+'-vor-import');
+  const grps=[...new Set(['Bauch','Magen','Darm','Allgemein','Eigene',...S.symptoms.map(s=>s.g)])];
+  modal('Einstellungen',`
+  <div class="grp">Abgleich zwischen Geräten</div>
+  <p class="hint">Daten liegen nur auf diesem Gerät. „Sichern“ speichert eine Datei (z. B. in iCloud Drive), „Holen“ lädt sie auf einem anderen Gerät. Faustregel: vorher Holen, nachher Sichern.</p>
+  <div class="btnrow"><button type="button" class="btn" onclick="exportData()">Sichern</button><button type="button" class="btn2" onclick="document.getElementById('importFile').click()">Holen</button></div>
+  <div class="grp">Auswertung „Auslöser“</div>
+  <div class="row2"><label>Zeitfenster nach dem Essen (Stunden)<input name="window" inputmode="numeric" value="${S.window}"></label><label>Beschwerde zählt ab Stärke<input name="minStrength" inputmode="numeric" value="${S.minStrength}"></label></div>
+  <div class="row2"><label>Mindestanzahl je Zutat<input name="minCount" inputmode="numeric" value="${S.minCount}"></label><label>Durchfall ab Bristol-Typ<select name="bristolBad">${[5,6,7].map(v=>`<option ${S.bristolBad==v?'selected':''}>${v}</option>`).join('')}</select></label></div>
+  <p class="hint">24 h ist ein guter Start. Laktose und Fruktose machen oft schon nach 30 min bis 2 h Beschwerden, andere Dinge erst später.</p>
+  <div class="grp">Beschwerden-Liste</div>
+  <div class="card slist" id="slist" style="padding:4px 12px">${symList()}</div>
+  <div class="row2"><label>Neue Beschwerde<input name="nsym" placeholder="z. B. Kopfschmerzen"></label><label>Gruppe<select name="ngrp">${grps.map(g=>`<option>${esc(g)}</option>`).join('')}</select></label></div>
+  <div class="btnrow"><button type="button" class="btn2" onclick="addSym(this)">Hinzufügen</button></div>
+  <div class="grp">Gemini</div>
+  <p class="hint">Text kopieren, in Gemini einfügen, Foto dazu. Die Antwort dann hier über 📋 Einfügen übernehmen.</p>
+  <div class="btnrow"><button type="button" class="btn2" onclick="copyPrompt()">Text für Gemini kopieren</button></div>
+  <details><summary>Text ansehen</summary><pre>${esc(GEMINI)}</pre></details>
+  <div class="grp">Daten</div>
+  <p class="hint">${D.log.length} Tagebuch-Einträge, ${D.trainings.length} Trainings, ${D.weights.length} Gewichte, ${D.goals.length} Ziele. Version ${APPV}.</p>
+  ${hasBk?`<div class="btnrow"><button type="button" class="btn2" onclick="restoreBk()">Stand vor dem letzten Holen wiederherstellen</button></div>`:''}
+  <div class="btnrow"><button type="button" class="btn2" style="color:var(--bad)" onclick="wipe()">Alles löschen</button></div>`,
+  {saveLabel:'Fertig',onSave:o=>{const n=(k,mn,mx,df)=>{const v=parseInt(val(o,k));return isNaN(v)?df:Math.min(mx,Math.max(mn,v))};
+    S.window=n('window',1,96,24);S.minStrength=n('minStrength',1,10,4);S.minCount=n('minCount',1,20,3);S.bristolBad=+val(o,'bristolBad')||6;save();render()}});
+}
+async function exportData(){
+  const ts=new Date().toISOString();const prevE=D.sync.lastExport,prevD=D.sync.exportDevice;
+  D.sync.lastExport=ts;D.sync.exportDevice=deviceName();if(!D.updatedAt||D.updatedAt>ts)D.updatedAt=ts;
+  const name='Balance-Daten.json';const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});
+  const touch=matchMedia('(pointer:coarse)').matches;
+  try{
+    const file=new File([blob],name,{type:'application/json'});
+    if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+    persist();renderSync();toast('Gesichert');
+  }catch(e){D.sync.lastExport=prevE;D.sync.exportDevice=prevD;if(e&&e.name!=='AbortError')alert('Sichern fehlgeschlagen: '+e.message)}
+}
+document.getElementById('importFile').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const s=JSON.parse(r.result);if(s.app!=='balance')throw new Error('Das ist keine Balance-Datei.');
+    const info=`${(s.log||[]).length} Tagebuch-Einträge, ${(s.trainings||[]).length} Trainings, gesichert ${s.sync?.lastExport?fmtDay(s.sync.lastExport.slice(0,10),true)+' auf '+(s.sync.exportDevice||'?'):'?'}`;
+    if(!confirm('Daten holen?\n'+info+'\n\nAlles auf diesem Gerät wird ersetzt. Der alte Stand wird als Sicherung behalten.'))return;
+    localStorage.setItem(KEY+'-vor-import',JSON.stringify(D));D=fix(s);D.sync.lastImport=new Date().toISOString();persist();document.querySelectorAll('.ov').forEach(o=>o.remove());document.body.style.overflow='';render();toast('Geholt')}
+   catch(e){alert('Holen fehlgeschlagen: '+e.message)}};r.readAsText(f)});
+function restoreBk(){if(!confirm('Stand vor dem letzten Holen wiederherstellen? Der jetzige Stand geht verloren.'))return;try{D=fix(JSON.parse(localStorage.getItem(KEY+'-vor-import')));persist();document.querySelectorAll('.ov').forEach(o=>o.remove());document.body.style.overflow='';render();toast('Wiederhergestellt')}catch(e){alert(e.message)}}
+function wipe(){if(!confirm('Wirklich ALLE Daten auf diesem Gerät löschen?'))return;if(!confirm('Sicher? Das lässt sich nicht rückgängig machen (außer du hast eine gesicherte Datei).'))return;D=blank();persist();document.querySelectorAll('.ov').forEach(o=>o.remove());document.body.style.overflow='';render()}
+
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&UI.tab==='heute'&&!document.querySelector('.ov'))render()});
+</script>
+</body>
+</html>
