@@ -162,6 +162,22 @@ pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospa
  .item:hover{background:var(--card2)}
 }
 </style>
+<script>
+/* Erscheinungsbild: automatisch, hell oder dunkel. Gilt nur fuer dieses Geraet, wird nicht mit gesichert */
+const MODUS_KEY='balance-modus';
+function modus(){try{const m=localStorage.getItem(MODUS_KEY);return m==='hell'||m==='dunkel'?m:'auto'}catch(e){return'auto'}}
+function applyModus(){
+ const m=modus(),D='(prefers-color-scheme: dark)',want=m==='dunkel'?D+', (min-width: 1px)':m==='hell'?D+' and (max-width: 1px)':D;
+ for(const s of document.styleSheets){let R;try{R=s.cssRules}catch(e){continue}for(const r of R)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText)&&r.media.mediaText!==want)r.media.mediaText=want}
+ document.documentElement.style.colorScheme=m==='dunkel'?'dark':m==='hell'?'light':'light dark';
+ const L=[...document.querySelectorAll('meta[name=theme-color][media]')];L.forEach(e=>e.dataset.c=e.dataset.c||e.content);
+ const dk=L.find(e=>/dark/.test(e.media)),hl=L.find(e=>/light/.test(e.media));if(dk&&hl)L.forEach(e=>e.content=(m==='dunkel'?dk:m==='hell'?hl:e).dataset.c);
+}
+function modusHtml(c){return[['auto','Automatisch'],['hell','Hell'],['dunkel','Dunkel']].map(([k,l])=>`<button type="button" class="${c||''} ${modus()===k?'on':''}" data-modus="${k}" aria-pressed="${modus()===k}">${l}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-modus]');if(!b)return;try{localStorage.setItem(MODUS_KEY,b.dataset.modus)}catch(x){}applyModus();
+ document.querySelectorAll('[data-modus]').forEach(x=>{const on=x.dataset.modus===modus();x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
+applyModus();
+</script>
 </head>
 <body>
 <header>
@@ -184,7 +200,7 @@ pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospa
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const APPV='v6';
+const APPV='v7';
 const KEY='balance-v1', UIKEY='balance-ui';
 const DEF_SYM=[['Bauchschmerzen','Bauch'],['Krämpfe','Bauch'],['Blähungen','Bauch'],['Völlegefühl','Bauch'],['Übelkeit','Magen'],['Sodbrennen','Magen'],['Aufstoßen','Magen'],['Durchfall','Darm'],['Stuhldrang','Darm'],['Verstopfung','Darm']];
 const BRISTOL=[null,['Harte Klumpen','starke Verstopfung'],['Klumpige Wurst','leichte Verstopfung'],['Wurst mit Rissen','normal'],['Glatt und weich','ideal'],['Weiche Stücke','eher weich'],['Breiig, ausgefranst','leichter Durchfall'],['Flüssig','Durchfall']];
@@ -605,6 +621,8 @@ function formSettings(){
   const grps=[...new Set(['Bauch','Magen','Darm','Allgemein','Eigene',...S.symptoms.map(s=>s.g)])];
   const F=food();
   modal('Einstellungen',`
+  <div class="grp">Erscheinungsbild</div>
+  <div class="seg">${modusHtml()}</div>
   <div class="grp">Bereiche</div>
   <label class="ck"><input type="checkbox" name="food" ${F?'checked':''}> Ernährung und Befinden anzeigen</label>
   <p class="hint">Aus: Essen, Befinden, Verdauung und „Auslöser“ sind ausgeblendet. Deine Einträge bleiben gespeichert und sind beim Einschalten wieder da.</p>
