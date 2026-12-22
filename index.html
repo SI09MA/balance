@@ -177,14 +177,14 @@ pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospa
   <div class="navhead">Balance</div>
   <button data-tab="heute" onclick="go('heute')"><span class="i" data-ic="cal"></span>Heute</button>
   <button data-tab="verlauf" onclick="go('verlauf')"><span class="i" data-ic="book"></span>Verlauf</button>
-  <button data-tab="ausloeser" onclick="go('ausloeser')"><span class="i" data-ic="search"></span>Auslöser</button>
+  <button data-tab="ausloeser" id="nav-aus" onclick="go('ausloeser')"><span class="i" data-ic="search"></span>Auslöser</button>
   <button data-tab="sport" onclick="go('sport')"><span class="i" data-ic="act"></span>Sport</button>
 </nav>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
-const APPV='v2';
+const APPV='v5';
 const KEY='balance-v1', UIKEY='balance-ui';
 const DEF_SYM=[['Bauchschmerzen','Bauch'],['Krämpfe','Bauch'],['Blähungen','Bauch'],['Völlegefühl','Bauch'],['Übelkeit','Magen'],['Sodbrennen','Magen'],['Aufstoßen','Magen'],['Durchfall','Darm'],['Stuhldrang','Darm'],['Verstopfung','Darm']];
 const BRISTOL=[null,['Harte Klumpen','starke Verstopfung'],['Klumpige Wurst','leichte Verstopfung'],['Wurst mit Rissen','normal'],['Glatt und weich','ideal'],['Weiche Stücke','eher weich'],['Breiig, ausgefranst','leichter Durchfall'],['Flüssig','Durchfall']];
@@ -216,7 +216,7 @@ Regeln:
 - Sind mehrere Gerichte auf dem Foto, schreib pro Gericht eine eigene Zeile.`;
 
 /* ---------- Daten ---------- */
-function blank(){return{app:'balance',version:1,updatedAt:null,settings:{window:24,minStrength:4,minCount:3,bristolBad:6,symptoms:DEF_SYM.map(([k,g])=>({k,g}))},log:[],trainings:[],goals:[],weights:[],sync:{lastExport:null,exportDevice:null,lastImport:null}}}
+function blank(){return{app:'balance',version:1,updatedAt:null,settings:{food:false,window:24,minStrength:4,minCount:3,bristolBad:6,symptoms:DEF_SYM.map(([k,g])=>({k,g}))},log:[],trainings:[],goals:[],weights:[],sync:{lastExport:null,exportDevice:null,lastImport:null}}}
 function fix(s){const b=blank();for(const k of Object.keys(b))if(s[k]==null)s[k]=b[k];s.settings=Object.assign(b.settings,s.settings);s.sync=Object.assign(b.sync,s.sync);return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.app==='balance')return fix(s)}catch(e){}return blank()}
 let D=load();
@@ -252,7 +252,10 @@ function deviceName(){const u=navigator.userAgent;return /iPhone/.test(u)?'iPhon
 
 /* ---------- Rahmen ---------- */
 function go(t){UI.tab=t;if(t==='heute')UI.day=today();render();scrollTo(0,0)}
+function food(){return !!D.settings.food}
 function render(){
+  if(!food()&&UI.tab==='ausloeser')UI.tab='heute';
+  document.getElementById('nav-aus').style.display=food()?'':'none';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===UI.tab));
   document.getElementById('title').textContent={heute:'Heute',verlauf:'Verlauf',ausloeser:'Auslöser',sport:'Sport'}[UI.tab];
   document.querySelector('main').innerHTML={heute:vHeute,verlauf:vVerlauf,ausloeser:vAusloeser,sport:vSport}[UI.tab]();
@@ -271,11 +274,13 @@ function vHeute(){
   let h=`<div class="daynav"><button class="ib" onclick="shiftDay(-1)" aria-label="Tag zurück">‹</button><div class="dn">${isT?'Heute, ':''}${fmtDay(d)}<input type="date" value="${d}" max="${today()}" onchange="UI.day=this.value&&this.value<=today()?this.value:today();render()"></div><button class="ib" onclick="shiftDay(1)" ${isT?'disabled':''} aria-label="Tag vor">›</button></div>`;
   const wk=monday(today());
   if(isT&&!D.weights.some(w=>monday(w.date)===wk)){const mon=new Date().getDay()===1;h+=`<div class="banner" onclick="formGewicht()">${ic('scale')} <b>${mon?'Montag: Wiegen':'Diese Woche noch nicht gewogen'}</b><span>Eintragen ›</span></div>`}
-  h+=`<div class="quick"><button onclick="formEssen()"><span>${ic('food',26)}</span>Essen</button><button onclick="formBefinden()"><span>${ic('heart',26)}</span>Befinden</button><button onclick="formTraining()"><span>${ic('act',26)}</span>Training</button></div>`;
+  if(!food())h+=`<div class="quick" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button onclick="formTraining()"><span>${ic('act',26)}</span>Training</button><button onclick="formGewicht()"><span>${ic('scale',26)}</span>Gewicht</button></div>`;
+  else h+=`<div class="quick"><button onclick="formEssen()"><span>${ic('food',26)}</span>Essen</button><button onclick="formBefinden()"><span>${ic('heart',26)}</span>Befinden</button><button onclick="formTraining()"><span>${ic('act',26)}</span>Training</button></div>`;
   const tr=D.trainings.filter(t=>t.date===d);
   if(tr.length)h+=`<h2>Training</h2>`+tr.map(t=>cardTraining(t)).join('');
   const items=D.log.filter(e=>e.ts.slice(0,10)===d).sort((a,b)=>a.ts<b.ts?-1:1);
-  h+=`<h2>Tagebuch</h2>`+(items.length?items.map(e=>cardLog(e)).join(''):`<p class="empty">Noch nichts eingetragen.<br>Befinden geht auch ohne Mahlzeit.</p>`);
+  if(!food()){if(!tr.length&&!D.weights.some(x=>x.date===d))h+=`<p class="empty">Noch nichts eingetragen.</p>`}
+  else h+=`<h2>Tagebuch</h2>`+(items.length?items.map(e=>cardLog(e)).join(''):`<p class="empty">Noch nichts eingetragen.<br>Befinden geht auch ohne Mahlzeit.</p>`);
   const w=D.weights.find(x=>x.date===d);
   if(w)h+=`<div class="item" onclick="formGewicht('${w.id}')"><div class="ic">${ic('scale')}</div><div class="bd"><div class="tt"><b>${fmtNum(w.kg)} kg</b><span>Gewicht</span></div></div></div>`;
   return h;
@@ -479,18 +484,18 @@ Felder dürfen leer bleiben, die ; aber stehen lassen.</pre></details>`,
 }
 
 /* ---------- Verlauf ---------- */
-function vVerlauf(){return `<input class="search" type="search" placeholder="Suchen: Essen, Zutat, Beschwerde, Notiz" value="${esc(UI.q)}" oninput="UI.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(()=>{document.getElementById('vlist').innerHTML=vList()},200)"><div id="vlist">${vList()}</div>`}
+function vVerlauf(){return `<input class="search" type="search" placeholder="${food()?'Suchen: Essen, Zutat, Beschwerde, Notiz':'Suchen: Training, Notiz'}" value="${esc(UI.q)}" oninput="UI.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(()=>{document.getElementById('vlist').innerHTML=vList()},200)"><div id="vlist">${vList()}</div>`}
 function vList(){
   const q=UI.q.trim().toLowerCase();
   const txt=e=>[e.gericht,(e.zutaten||[]).join(' '),(e.beschwerden||[]).map(b=>b.k).join(' '),e.notiz,e.type==='stuhl'?'verdauung stuhlgang typ '+e.bristol+' '+BRISTOL[e.bristol].join(' '):'',e.wohl?WOHL[e.wohl]:''].join(' ').toLowerCase();
-  const items=D.log.filter(e=>!q||txt(e).includes(q));
+  const items=food()?D.log.filter(e=>!q||txt(e).includes(q)):[];
   const trs=D.trainings.filter(t=>t.done&&(!q||[t.titel,t.art,t.details,t.notiz].join(' ').toLowerCase().includes(q)));
   const days={};items.forEach(e=>(days[e.ts.slice(0,10)]=days[e.ts.slice(0,10)]||{l:[],t:[]}).l.push(e));trs.forEach(t=>(days[t.date]=days[t.date]||{l:[],t:[]}).t.push(t));
   const keys=Object.keys(days).sort().reverse();
   if(!keys.length)return `<p class="empty">${q?'Nichts gefunden.':'Noch keine Einträge.'}</p>`;
   let h='';keys.slice(0,UI.vn).forEach(k=>{const g=days[k];g.l.sort((a,b)=>a.ts<b.ts?-1:1);
     const mx=Math.max(0,...g.l.filter(e=>e.type==='befinden').flatMap(e=>(e.beschwerden||[]).map(b=>b.s)));const st=g.l.filter(e=>e.type==='stuhl');
-    h+=`<div class="dayh"><b>${fmtDay(k,true)}</b><span>${g.l.filter(e=>e.type==='essen').length} Essen${mx?' · Beschwerden bis '+mx:''}${st.length?' · Verdauung '+st.map(s=>s.bristol).join(', '):''}</span></div>`+g.t.map(t=>cardTraining(t)).join('')+g.l.map(e=>cardLog(e)).join('')});
+    h+=`<div class="dayh"><b>${fmtDay(k,true)}</b><span>${!food()?g.t.length+' Training'+(g.t.length>1?'s':''):g.l.filter(e=>e.type==='essen').length+' Essen'}${mx?' · Beschwerden bis '+mx:''}${st.length?' · Verdauung '+st.map(s=>s.bristol).join(', '):''}</span></div>`+g.t.map(t=>cardTraining(t)).join('')+g.l.map(e=>cardLog(e)).join('')});
   if(keys.length>UI.vn)h+=`<div class="btnrow" style="justify-content:center"><button class="btn2" onclick="UI.vn+=14;document.getElementById('vlist').innerHTML=vList()">Ältere Tage zeigen</button></div>`;
   return h;
 }
@@ -598,11 +603,15 @@ function addSym(btn){const sb=btn.closest('.sb');const k=sb.querySelector('[name
 function formSettings(){
   const S=D.settings,hasBk=!!localStorage.getItem(KEY+'-vor-import');
   const grps=[...new Set(['Bauch','Magen','Darm','Allgemein','Eigene',...S.symptoms.map(s=>s.g)])];
+  const F=food();
   modal('Einstellungen',`
+  <div class="grp">Bereiche</div>
+  <label class="ck"><input type="checkbox" name="food" ${F?'checked':''}> Ernährung und Befinden anzeigen</label>
+  <p class="hint">Aus: Essen, Befinden, Verdauung und „Auslöser“ sind ausgeblendet. Deine Einträge bleiben gespeichert und sind beim Einschalten wieder da.</p>
   <div class="grp">Abgleich zwischen Geräten</div>
   <p class="hint">Daten liegen nur auf diesem Gerät. „Sichern“ speichert eine Datei (z. B. in iCloud Drive), „Holen“ lädt sie auf einem anderen Gerät. Faustregel: vorher Holen, nachher Sichern.</p>
   <div class="btnrow"><button type="button" class="btn" onclick="exportData()">Sichern</button><button type="button" class="btn2" onclick="document.getElementById('importFile').click()">Holen</button></div>
-  <div class="grp">Auswertung „Auslöser“</div>
+  ${F?`<div class="grp">Auswertung „Auslöser“</div>
   <div class="row2"><label>Zeitfenster nach dem Essen (Stunden)<input name="window" inputmode="numeric" value="${S.window}"></label><label>Beschwerde zählt ab Stärke<input name="minStrength" inputmode="numeric" value="${S.minStrength}"></label></div>
   <div class="row2"><label>Mindestanzahl je Zutat<input name="minCount" inputmode="numeric" value="${S.minCount}"></label><label>Durchfall ab Bristol-Typ<select name="bristolBad">${[5,6,7].map(v=>`<option ${S.bristolBad==v?'selected':''}>${v}</option>`).join('')}</select></label></div>
   <p class="hint">24 h ist ein guter Start. Laktose und Fruktose machen oft schon nach 30 min bis 2 h Beschwerden, andere Dinge erst später.</p>
@@ -613,13 +622,13 @@ function formSettings(){
   <div class="grp">Gemini</div>
   <p class="hint">Text kopieren, in Gemini einfügen, Foto dazu. Die Antwort dann oben über Einfügen übernehmen.</p>
   <div class="btnrow"><button type="button" class="btn2" onclick="copyPrompt()">Text für Gemini kopieren</button></div>
-  <details><summary>Text ansehen</summary><pre>${esc(GEMINI)}</pre></details>
+  <details><summary>Text ansehen</summary><pre>${esc(GEMINI)}</pre></details>`:''}
   <div class="grp">Daten</div>
   <p class="hint">${D.log.length} Tagebuch-Einträge, ${D.trainings.length} Trainings, ${D.weights.length} Gewichte, ${D.goals.length} Ziele. Version ${APPV}.</p>
   ${hasBk?`<div class="btnrow"><button type="button" class="btn2" onclick="restoreBk()">Stand vor dem letzten Holen wiederherstellen</button></div>`:''}
   <div class="btnrow"><button type="button" class="btn2" style="color:var(--bad)" onclick="wipe()">Alles löschen</button></div>`,
   {saveLabel:'Fertig',onSave:o=>{const n=(k,mn,mx,df)=>{const v=parseInt(val(o,k));return isNaN(v)?df:Math.min(mx,Math.max(mn,v))};
-    S.window=n('window',1,96,24);S.minStrength=n('minStrength',1,10,4);S.minCount=n('minCount',1,20,3);S.bristolBad=+val(o,'bristolBad')||6;save();render()}});
+    S.food=o.querySelector('[name=food]').checked;if(F){S.window=n('window',1,96,24);S.minStrength=n('minStrength',1,10,4);S.minCount=n('minCount',1,20,3);S.bristolBad=+val(o,'bristolBad')||6}save();render()}});
 }
 async function exportData(){
   const ts=new Date().toISOString();const prevE=D.sync.lastExport,prevD=D.sync.exportDevice;
