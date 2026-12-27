@@ -217,7 +217,7 @@ applyModus();
 <div id="tip"></div>
 <script>
 'use strict';
-const APPV='v9';
+const APPV='v10';
 const KEY='balance-v1', UIKEY='balance-ui';
 const DEF_SYM=[['Bauchschmerzen','Bauch'],['Krämpfe','Bauch'],['Blähungen','Bauch'],['Völlegefühl','Bauch'],['Übelkeit','Magen'],['Sodbrennen','Magen'],['Aufstoßen','Magen'],['Durchfall','Darm'],['Stuhldrang','Darm'],['Verstopfung','Darm']];
 const BRISTOL=[null,['Harte Klumpen','starke Verstopfung'],['Klumpige Wurst','leichte Verstopfung'],['Wurst mit Rissen','normal'],['Glatt und weich','ideal'],['Weiche Stücke','eher weich'],['Breiig, ausgefranst','leichter Durchfall'],['Flüssig','Durchfall']];
@@ -661,14 +661,15 @@ function vDash(){
   h+=`<div class="card"><h3>Trainings ${z}</h3>${dPlot(G.map(a=>a.length),lab,(i,v)=>name(i)+': '+v+(v===1?' Training':' Trainings'),{ganz:1,name:'Trainings '+z})}</div>`;
   h+=`<div class="card"><h3>Minuten ${z}</h3>${min?dPlot(G.map(a=>sum(a,'dauer')),lab,(i,v)=>name(i)+': '+zeit(v),{ganz:1,name:'Minuten '+z}):'<p class="leer">Trag bei einem Training die Dauer ein, dann erscheint hier die Grafik.</p>'}</div>`;
   if(km)h+=`<div class="card"><h3>Kilometer ${z}</h3>${dPlot(G.map(a=>sum(a,'distanz')),lab,(i,v)=>name(i)+': '+fmtNum(v)+' km',{name:'Kilometer '+z})}</div>`;
+  h+=weightCard(1);
   const C=ARTEN.map(a=>[a,R.filter(t=>t.art===a)]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
   if(C.length)h+=`<div class="card"><h3>Nach Art</h3>${C.map(([a,l])=>`<div class="art"><div><b style="font-weight:600">${esc(a)}</b><span>${l.length}× · ${Math.round(l.length/R.length*100)} %</span></div><p><i style="width:${l.length/C[0][1].length*100}%"></i></p></div>`).join('')}</div>`;
   const m0=addDays(monday(T),-15*7),cnt={};done.forEach(t=>cnt[t.date]=(cnt[t.date]||0)+1);
   h+=`<div class="card"><h3>Aktive Tage, 16 Wochen</h3><div class="akt">${[1,2,3,4,5,6,0].map((w,r)=>`<span>${r%2?'':WD[w]}</span>`+[...Array(16)].map((_,c)=>{const d=addDays(m0,c*7+r),n=cnt[d]||0;return`<i class="${d>T?'zk':n>1?'a2':n?'a1':''} ${d===T?'ht':''}" ${d>T?'':`data-tip="${fmtDay(d)}: ${n?n+(n===1?' Training':' Trainings'):'frei'}"`}></i>`}).join('')).join('')}</div><div class="akl"><i style="background:var(--card2);margin:0"></i>frei<i class="a1" style="background:color-mix(in srgb,var(--accent) 60%,var(--card2))"></i>1 Training<i style="background:var(--accent)"></i>2 oder mehr</div></div>`;
   const gf=G.map(a=>{const x=a.filter(t=>t.gefuehl);return x.length?sum(x,'gefuehl')/x.length:null});
   if(gf.filter(v=>v!=null).length>1)h+=`<div class="card"><h3>Wie es sich angefühlt hat</h3>${dPlot(gf,lab,(i,v)=>name(i)+': '+fmtNum(v)+' von 5',{linie:1,von:1,bis:5,step:1,name:'Gefühl im Schnitt'})}<p class="hint" style="margin:6px 0 0">1 = sehr hart, 5 = super</p></div>`;
-  h+=weightCard();return h+'</div>'}
-function weightCard(){const ws=[...D.weights].sort((a,b)=>a.date<b.date?-1:1);return ws.length>1?weightChart(ws).replace('<div class="card">','<div class="card"><h3 style="font-size:15px;font-weight:650;margin:0 0 10px">Gewicht</h3>'):''}
+  return h+'</div>'}
+function weightCard(immer){const ws=[...D.weights].sort((a,b)=>a.date<b.date?-1:1);if(immer&&ws.length<2)return `<div class="card"><h3>Gewicht</h3>${ws.length?`<p style="margin:0 0 6px;font-size:22px;font-weight:700">${fmtNum(ws[0].kg)} kg</p>`:''}<p class="leer">${ws.length?'Ab dem zweiten Eintrag siehst du hier den Verlauf.':'Sobald du dein Gewicht zweimal eingetragen hast, siehst du hier den Verlauf.'}</p></div>`;return ws.length>1?weightChart(ws).replace('<div class="card">','<div class="card"><h3 style="font-size:15px;font-weight:650;margin:0 0 10px">Gewicht</h3>'):''}
 (function(){const tip=document.getElementById('tip');let cur=null;
   const weg=()=>{tip.classList.remove('show');if(cur)cur.classList.remove('on');cur=null};
   const zeig=e=>{const g=e.target.closest&&e.target.closest('.dg [data-tip]');if(!g||!g.dataset.tip){if(e.type==='pointerdown'||e.pointerType==='mouse')weg();return}
