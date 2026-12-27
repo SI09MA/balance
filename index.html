@@ -198,7 +198,7 @@ applyModus();
 <header>
   <div class="top">
     <h1 id="title">Heute</h1>
-    <button class="ib" onclick="formPaste()" title="Einfügen" aria-label="Einfügen"><span data-ic="clip"></span></button>
+    <button class="ib" id="klemm" onclick="formPaste()" title="Einfügen" aria-label="Einfügen"><span data-ic="clip"></span></button>
     <button class="ib" onclick="formSettings()" title="Einstellungen" aria-label="Einstellungen"><span data-ic="gear"></span></button>
   </div>
   <div class="sync" id="sync"></div>
@@ -210,14 +210,14 @@ applyModus();
   <button data-tab="dash" onclick="go('dash')"><span class="i" data-ic="bars"></span>Dashboard</button>
   <button data-tab="verlauf" onclick="go('verlauf')"><span class="i" data-ic="book"></span>Verlauf</button>
   <button data-tab="ausloeser" id="nav-aus" onclick="go('ausloeser')"><span class="i" data-ic="search"></span>Auslöser</button>
-  <button data-tab="sport" onclick="go('sport')"><span class="i" data-ic="act"></span>Sport</button>
+  <button data-tab="sport" onclick="go('sport')"><span class="i" data-ic="act"></span>Plan</button>
 </nav>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <div class="toast" id="toast"></div>
 <div id="tip"></div>
 <script>
 'use strict';
-const APPV='v8';
+const APPV='v9';
 const KEY='balance-v1', UIKEY='balance-ui';
 const DEF_SYM=[['Bauchschmerzen','Bauch'],['Krämpfe','Bauch'],['Blähungen','Bauch'],['Völlegefühl','Bauch'],['Übelkeit','Magen'],['Sodbrennen','Magen'],['Aufstoßen','Magen'],['Durchfall','Darm'],['Stuhldrang','Darm'],['Verstopfung','Darm']];
 const BRISTOL=[null,['Harte Klumpen','starke Verstopfung'],['Klumpige Wurst','leichte Verstopfung'],['Wurst mit Rissen','normal'],['Glatt und weich','ideal'],['Weiche Stücke','eher weich'],['Breiig, ausgefranst','leichter Durchfall'],['Flüssig','Durchfall']];
@@ -289,9 +289,9 @@ function go(t){UI.tab=t;if(t==='heute')UI.day=today();render();scrollTo(0,0)}
 function food(){return !!D.settings.food}
 function render(){
   if(!food()&&UI.tab==='ausloeser')UI.tab='heute';
-  document.getElementById('nav-aus').style.display=food()?'':'none';
+  document.getElementById('nav-aus').style.display=food()?'':'none';document.getElementById('klemm').style.display=food()?'':'none';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===UI.tab));
-  document.getElementById('title').textContent={heute:'Heute',dash:'Dashboard',verlauf:'Verlauf',ausloeser:'Auslöser',sport:'Sport'}[UI.tab];
+  document.getElementById('title').textContent={heute:'Heute',dash:'Dashboard',verlauf:'Verlauf',ausloeser:'Auslöser',sport:'Plan'}[UI.tab];
   document.querySelector('main').innerHTML={heute:vHeute,dash:vDash,verlauf:vVerlauf,ausloeser:vAusloeser,sport:vSport}[UI.tab]();
   renderSync();saveUI();
 }
@@ -335,7 +335,7 @@ function toggleDone(id){const t=D.trainings.find(x=>x.id===id);if(!t)return;t.do
 function editLog(id){const e=D.log.find(x=>x.id===id);if(!e)return;({essen:formEssen,befinden:formBefinden,stuhl:formStuhl})[e.type](id)}
 
 /* ---------- Modal ---------- */
-function modal(title,body,{onSave,onDelete,saveLabel='Sichern'}={}){
+function modal(title,body,{onSave,onDelete,saveLabel='Fertig'}={}){
   const o=document.createElement('div');o.className='ov';
   o.innerHTML=`<div class="sheet"><div class="sh"><button class="lk" data-x>${onSave?'Abbrechen':'Schließen'}</button><b>${title}</b>${onSave?`<button class="lk strong" data-s>${saveLabel}</button>`:'<span style="min-width:84px"></span>'}</div><div class="sb">${body}${onDelete?'<button class="del" data-d>Löschen</button>':''}</div></div>`;
   document.body.appendChild(o);document.body.style.overflow='hidden';
@@ -416,6 +416,9 @@ function formTraining(id){
   <label>Wie war es?</label><div class="seg5">${[1,2,3,4,5].map(i=>`<label><input type="radio" name="gef" value="${i}" ${t?.gefuehl==i?'checked':''}><span>${i}<small>${['','sehr hart','hart','okay','gut','super'][i]}</small></span></label>`).join('')}</div>
   <label>Notiz<input name="notiz" value="${esc(t?.notiz||'')}" placeholder="z. B. Knie gezwickt"></label>`,
   {onSave:o=>{const dd=val(o,'d')||today();const x=t||{id:uid()};const g=o.querySelector('[name=gef]:checked');const dist=pNum(val(o,'distanz'));const dau=parseInt(val(o,'dauer'));
+    if(!isNaN(dau)&&!(dau>0&&dau<=600)){alert('Die Dauer passt nicht. Bitte 1 bis 600 Minuten eintragen.');return false}
+    if(!isNaN(dist)&&!(dist>=0&&dist<=200)){alert('Die Strecke passt nicht. Bitte höchstens 200 km eintragen.');return false}
+   
     Object.assign(x,{date:dd,art:val(o,'art'),titel:val(o,'titel'),details:val(o,'details'),done:o.querySelector('[name=done]').checked,dauer:isNaN(dau)?null:dau,distanz:isNaN(dist)?null:dist,gefuehl:g?+g.value:null,notiz:val(o,'notiz')});
     if(!x.titel&&!x.details)x.titel=x.art;if(!t){x.planned=dd>today();D.trainings.push(x)}save();afterSave(dd)},
    onDelete:t?()=>{D.trainings=D.trainings.filter(y=>y!==t);save();render()}:null});
