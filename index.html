@@ -104,6 +104,21 @@ main .seg{background:var(--card);box-shadow:var(--shadow)}
 .chart text{font-size:10px;fill:var(--muted)}
 details summary{cursor:pointer;color:var(--accent);font-weight:650;padding:10px 4px;list-style:none}
 details summary::-webkit-details-marker{display:none}
+/* Dashboard */
+.dstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.dstats .stat small+b+small{font-size:12px;margin-top:2px}
+.dg h3{font-size:15px;font-weight:650;margin:0 0 10px}.dg .leer{color:var(--muted);font-size:14px;margin:0}
+.dg svg.plot{width:100%;height:auto;display:block;overflow:visible}
+.dg .gl{stroke:var(--line);stroke-width:1}.dg .ax{fill:var(--muted);font-size:12px}
+.dg .hit{fill:transparent}.dg g.on .mk{opacity:.7}
+.dg .art{margin:10px 0 0}.dg .art div{display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px}.dg .art div span{color:var(--ink2);font-size:14px}
+.dg .art p{margin:0;height:6px;border-radius:3px;background:var(--card2);overflow:hidden}.dg .art i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.akt{display:grid;grid-template-columns:22px repeat(16,minmax(0,1fr));gap:3px;align-items:center;font-size:11px;color:var(--muted)}
+.akt i{display:block;aspect-ratio:1;border-radius:3px;background:var(--card2)}.akt i.a1{background:color-mix(in srgb,var(--accent) 60%,var(--card2))}.akt i.a2{background:var(--accent)}.akt i.zk{background:none}.akt i.ht{outline:1.5px solid var(--text);outline-offset:1px}
+.akl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:10px}.akl i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-left:6px}
+#tip{position:fixed;z-index:40;pointer-events:none;background:var(--text);color:var(--bg);font-size:13px;font-weight:600;padding:7px 10px;border-radius:9px;opacity:0;transition:opacity .12s;white-space:nowrap}#tip.show{opacity:1}
+@media (min-width:1000px){.dstats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:760px){.dcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.dcols .card{margin:0}}
 /* Sheet */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .25s cubic-bezier(.2,.8,.2,1)}
@@ -192,15 +207,17 @@ applyModus();
 <nav>
   <div class="navhead">Balance</div>
   <button data-tab="heute" onclick="go('heute')"><span class="i" data-ic="cal"></span>Heute</button>
+  <button data-tab="dash" onclick="go('dash')"><span class="i" data-ic="bars"></span>Dashboard</button>
   <button data-tab="verlauf" onclick="go('verlauf')"><span class="i" data-ic="book"></span>Verlauf</button>
   <button data-tab="ausloeser" id="nav-aus" onclick="go('ausloeser')"><span class="i" data-ic="search"></span>Auslöser</button>
   <button data-tab="sport" onclick="go('sport')"><span class="i" data-ic="act"></span>Sport</button>
 </nav>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <div class="toast" id="toast"></div>
+<div id="tip"></div>
 <script>
 'use strict';
-const APPV='v7';
+const APPV='v8';
 const KEY='balance-v1', UIKEY='balance-ui';
 const DEF_SYM=[['Bauchschmerzen','Bauch'],['Krämpfe','Bauch'],['Blähungen','Bauch'],['Völlegefühl','Bauch'],['Übelkeit','Magen'],['Sodbrennen','Magen'],['Aufstoßen','Magen'],['Durchfall','Darm'],['Stuhldrang','Darm'],['Verstopfung','Darm']];
 const BRISTOL=[null,['Harte Klumpen','starke Verstopfung'],['Klumpige Wurst','leichte Verstopfung'],['Wurst mit Rissen','normal'],['Glatt und weich','ideal'],['Weiche Stücke','eher weich'],['Breiig, ausgefranst','leichter Durchfall'],['Flüssig','Durchfall']];
@@ -217,6 +234,7 @@ scale:'<path d="M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM2 16l3-8 3 8c-.
 target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
 up:'<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
 down:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+bars:'<path d="M5 21v-8M12 21V4M19 21V10"/>',
 done:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>'};
 function ic(n,z=22){return `<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`}
 const WOHL=['','sehr schlecht','schlecht','okay','gut','sehr gut'];
@@ -236,12 +254,12 @@ function blank(){return{app:'balance',version:1,updatedAt:null,settings:{food:fa
 function fix(s){const b=blank();for(const k of Object.keys(b))if(s[k]==null)s[k]=b[k];s.settings=Object.assign(b.settings,s.settings);s.sync=Object.assign(b.sync,s.sync);return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.app==='balance')return fix(s)}catch(e){}return blank()}
 let D=load();
-let UI=Object.assign({tab:'heute',sport:'plan',trig:'alle',trigMode:'zutaten'},(()=>{try{return JSON.parse(localStorage.getItem(UIKEY))||{}}catch(e){return{}}})());
+let UI=Object.assign({tab:'heute',dash:'w',sport:'plan',trig:'alle',trigMode:'zutaten'},(()=>{try{return JSON.parse(localStorage.getItem(UIKEY))||{}}catch(e){return{}}})());
 UI.day=today();UI.vn=14;UI.q='';
-const tp=new URLSearchParams(location.search).get('tab');if(['heute','verlauf','ausloeser','sport'].includes(tp))UI.tab=tp;
+const tp=new URLSearchParams(location.search).get('tab');if(['heute','dash','verlauf','ausloeser','sport'].includes(tp))UI.tab=tp;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert('Speichern fehlgeschlagen: '+e.message)}}
 function save(){D.updatedAt=new Date().toISOString();persist();renderSync()}
-function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify({tab:UI.tab,sport:UI.sport,trig:UI.trig,trigMode:UI.trigMode}))}catch(e){}}
+function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify({tab:UI.tab,dash:UI.dash,sport:UI.sport,trig:UI.trig,trigMode:UI.trigMode}))}catch(e){}}
 
 /* ---------- Helfer ---------- */
 function pad(n){return String(n).padStart(2,'0')}
@@ -273,8 +291,8 @@ function render(){
   if(!food()&&UI.tab==='ausloeser')UI.tab='heute';
   document.getElementById('nav-aus').style.display=food()?'':'none';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===UI.tab));
-  document.getElementById('title').textContent={heute:'Heute',verlauf:'Verlauf',ausloeser:'Auslöser',sport:'Sport'}[UI.tab];
-  document.querySelector('main').innerHTML={heute:vHeute,verlauf:vVerlauf,ausloeser:vAusloeser,sport:vSport}[UI.tab]();
+  document.getElementById('title').textContent={heute:'Heute',dash:'Dashboard',verlauf:'Verlauf',ausloeser:'Auslöser',sport:'Sport'}[UI.tab];
+  document.querySelector('main').innerHTML={heute:vHeute,dash:vDash,verlauf:vVerlauf,ausloeser:vAusloeser,sport:vSport}[UI.tab]();
   renderSync();saveUI();
 }
 function renderSync(){
@@ -611,6 +629,48 @@ function weightChart(all){
   s+=`<text x="${L}" y="${H-5}">${fmtDay(ws[0].date)}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${fmtDay(ws.at(-1).date)}</text></svg></div>`;
   return s;
 }
+
+/* ---------- Dashboard ---------- */
+const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function nStep(m,ganz){const raw=m/4||1,p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p,s=(n<=1?1:n<=2?2:n<=5?5:10)*p;return ganz?Math.max(1,s):s}
+function dPlot(vals,lab,tip,o={}){ // Balken, oder Linie mit o.linie; Achse ab 0, bei o.von/o.bis fest
+  const W=400,H=170,L=34,B=22,T=8,n=vals.length,bw=(W-L)/n,von=o.von||0,step=o.step||nStep(Math.max(...vals.map(v=>v||0),1),o.ganz),top=o.bis||Math.max(step,Math.ceil(Math.max(...vals.map(v=>v||0))/step)*step);
+  const y=v=>T+(H-T-B)*(1-(v-von)/(top-von)),x=i=>L+i*bw+bw/2;let g='';
+  for(let v=von;v<=top+1e-6;v+=step)g+=`<line class="gl" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-7}" y="${y(v)+4}" text-anchor="end">${fmtNum(v)}</text>`;
+  if(o.linie){let d='',an=false;vals.forEach((v,i)=>{if(v==null)return;d+=(an?'L':'M')+x(i)+' '+y(v);an=true});g+=`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`}
+  vals.forEach((v,i)=>{let m='';if(o.linie){if(v!=null)m=`<circle class="mk" cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`}
+    else if(v>0){const w=Math.min(24,bw*.62),h=H-B-y(v),q=Math.min(4,h),a=x(i)-w/2;m=`<path class="mk" fill="var(--accent)" d="M${a} ${H-B}V${y(v)+q}Q${a} ${y(v)} ${a+q} ${y(v)}H${a+w-q}Q${a+w} ${y(v)} ${a+w} ${y(v)+q}V${H-B}Z"/>`}
+    g+=`<g data-tip="${v==null?'':esc(tip(i,v))}">${m}<rect class="hit" x="${L+i*bw}" y="0" width="${bw}" height="${H}"/>${lab[i]?`<text class="ax" x="${x(i)}" y="${H-5}" text-anchor="middle">${lab[i]}</text>`:''}</g>`});
+  return `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.name||'')}">${g}</svg>`}
+function serie(done){const S=new Set(done.map(t=>monday(t.date)));let w=monday(today()),n=0;if(!S.has(w))w=addDays(w,-7);while(S.has(w)){n++;w=addDays(w,-7)}return n}
+function vDash(){
+  const T=today(),wo=UI.dash!=='m',done=D.trainings.filter(t=>t.done&&t.date<=T);
+  let h=`<div class="seg"><button class="${wo?'on':''}" onclick="UI.dash='w';render()">12 Wochen</button><button class="${wo?'':'on'}" onclick="UI.dash='m';render()">12 Monate</button></div>`;
+  if(!done.length)return h+`<p class="empty">Noch keine erledigten Trainings.<br>Sobald du das erste abhakst, erscheinen hier deine Grafiken.</p>`+(D.weights.length>1?weightCard():'');
+  let K,key,lab,name;
+  if(wo){const m=monday(T);K=[...Array(12)].map((_,i)=>addDays(m,(i-11)*7));key=t=>monday(t.date);lab=K.map((k,i)=>i%2?+k.slice(8)+'.'+ +k.slice(5,7)+'.':'');name=i=>'Woche ab '+fmtDay(K[i])}
+  else{const d=new Date();K=[...Array(12)].map((_,i)=>{const x=new Date(d.getFullYear(),d.getMonth()-11+i,1);return x.getFullYear()+'-'+pad(x.getMonth()+1)});key=t=>t.date.slice(0,7);lab=K.map(k=>MN[+k.slice(5)-1][0]);name=i=>MN[+K[i].slice(5)-1]+' '+K[i].slice(0,4)}
+  const G=K.map(k=>done.filter(t=>key(t)===k)),R=G.flat(),sum=(a,f)=>a.reduce((s,t)=>s+(+t[f]||0),0),z=wo?'pro Woche':'pro Monat';
+  const alle=D.trainings.filter(t=>t.date<=T&&K.includes(key(t))),min=sum(R,'dauer'),km=sum(R,'distanz'),s=serie(done),laeufe=R.filter(t=>+t.distanz>0);
+  const zeit=m=>m<60?fmtNum(m,0)+' min':Math.floor(m/60)+' h'+(m%60?' '+Math.round(m%60)+' min':'');
+  const kpi=(k,v,u)=>`<div class="stat"><small>${k}</small><b>${v}</b><small>${u}</small></div>`;
+  h+=`<div class="dstats">${kpi('Trainings',R.length,'von '+alle.length+' eingetragenen')}${kpi('Zeit',min?zeit(min):'0 min',min?'im Schnitt '+fmtNum(min/Math.max(1,R.filter(t=>+t.dauer>0).length),0)+' min':'noch keine Dauer eingetragen')}${kpi('Strecke',fmtNum(km)+' km',laeufe.length?laeufe.length+(laeufe.length===1?' Training':' Trainings')+' mit Strecke':'noch keine Strecke')}${kpi('Serie',s+(s===1?' Woche':' Wochen'),'am Stück mit Training')}</div><div class="dcols dg">`;
+  h+=`<div class="card"><h3>Trainings ${z}</h3>${dPlot(G.map(a=>a.length),lab,(i,v)=>name(i)+': '+v+(v===1?' Training':' Trainings'),{ganz:1,name:'Trainings '+z})}</div>`;
+  h+=`<div class="card"><h3>Minuten ${z}</h3>${min?dPlot(G.map(a=>sum(a,'dauer')),lab,(i,v)=>name(i)+': '+zeit(v),{ganz:1,name:'Minuten '+z}):'<p class="leer">Trag bei einem Training die Dauer ein, dann erscheint hier die Grafik.</p>'}</div>`;
+  if(km)h+=`<div class="card"><h3>Kilometer ${z}</h3>${dPlot(G.map(a=>sum(a,'distanz')),lab,(i,v)=>name(i)+': '+fmtNum(v)+' km',{name:'Kilometer '+z})}</div>`;
+  const C=ARTEN.map(a=>[a,R.filter(t=>t.art===a)]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
+  if(C.length)h+=`<div class="card"><h3>Nach Art</h3>${C.map(([a,l])=>`<div class="art"><div><b style="font-weight:600">${esc(a)}</b><span>${l.length}× · ${Math.round(l.length/R.length*100)} %</span></div><p><i style="width:${l.length/C[0][1].length*100}%"></i></p></div>`).join('')}</div>`;
+  const m0=addDays(monday(T),-15*7),cnt={};done.forEach(t=>cnt[t.date]=(cnt[t.date]||0)+1);
+  h+=`<div class="card"><h3>Aktive Tage, 16 Wochen</h3><div class="akt">${[1,2,3,4,5,6,0].map((w,r)=>`<span>${r%2?'':WD[w]}</span>`+[...Array(16)].map((_,c)=>{const d=addDays(m0,c*7+r),n=cnt[d]||0;return`<i class="${d>T?'zk':n>1?'a2':n?'a1':''} ${d===T?'ht':''}" ${d>T?'':`data-tip="${fmtDay(d)}: ${n?n+(n===1?' Training':' Trainings'):'frei'}"`}></i>`}).join('')).join('')}</div><div class="akl"><i style="background:var(--card2);margin:0"></i>frei<i class="a1" style="background:color-mix(in srgb,var(--accent) 60%,var(--card2))"></i>1 Training<i style="background:var(--accent)"></i>2 oder mehr</div></div>`;
+  const gf=G.map(a=>{const x=a.filter(t=>t.gefuehl);return x.length?sum(x,'gefuehl')/x.length:null});
+  if(gf.filter(v=>v!=null).length>1)h+=`<div class="card"><h3>Wie es sich angefühlt hat</h3>${dPlot(gf,lab,(i,v)=>name(i)+': '+fmtNum(v)+' von 5',{linie:1,von:1,bis:5,step:1,name:'Gefühl im Schnitt'})}<p class="hint" style="margin:6px 0 0">1 = sehr hart, 5 = super</p></div>`;
+  h+=weightCard();return h+'</div>'}
+function weightCard(){const ws=[...D.weights].sort((a,b)=>a.date<b.date?-1:1);return ws.length>1?weightChart(ws).replace('<div class="card">','<div class="card"><h3 style="font-size:15px;font-weight:650;margin:0 0 10px">Gewicht</h3>'):''}
+(function(){const tip=document.getElementById('tip');let cur=null;
+  const weg=()=>{tip.classList.remove('show');if(cur)cur.classList.remove('on');cur=null};
+  const zeig=e=>{const g=e.target.closest&&e.target.closest('.dg [data-tip]');if(!g||!g.dataset.tip){if(e.type==='pointerdown'||e.pointerType==='mouse')weg();return}
+    if(cur!==g){if(cur)cur.classList.remove('on');cur=g;g.classList.add('on')}tip.textContent=g.dataset.tip;tip.classList.add('show');const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX-w/2))+'px';tip.style.top=Math.max(8,e.clientY-46)+'px'};
+  document.addEventListener('pointermove',zeig);document.addEventListener('pointerdown',zeig);addEventListener('scroll',weg,{passive:true})})();
 
 /* ---------- Einstellungen + Abgleich ---------- */
 function symList(){return D.settings.symptoms.map((s,i)=>`<div class="trow"><span class="nm">${esc(s.k)}</span><span class="ct">${esc(s.g)}</span><button onclick="delSym(${i})" aria-label="Entfernen">✕</button></div>`).join('')}
